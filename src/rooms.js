@@ -1,4 +1,4 @@
-// ---- Floors. S start, E exit, # wall, K key, G gate, H hourglass, R rook shrine, c crumbling, P linked portals, < > ^ v wind, T lever, B bridge that starts up, b bridge that starts down, I ice, M mushroom, Q queen shrine, u block that starts down, U block that starts up.
+// ---- Floors. S start, E exit, # wall, K key, G gate, H hourglass, R rook shrine, c crumbling, P linked portals, < > ^ v wind, T lever, B bridge that starts up, b bridge that starts down, I ice, M drum, L sun plate, Q queen shrine, u block that starts down, U block that starts up.
 // foes: [type, route]; p pawn, b bishop, r rook, q queen, k king, n rider (enemy knight). par = fewest turns, found by solve().
 const ROOMS=[
 {par:4,map:["S..   "," ..   ","  ....","   ...",".. .. ",".#..  ","  ..E "],foes:[]},
@@ -76,9 +76,17 @@ const ROOMS=[
 {par:12,map:["S..uu..","...uuQ.",".#...#.","UU.....","UU..#..","..M....",".#Muu.E"],foes:[["r","6,5 5,5"],["n","6,2 4,3"]]},
 {par:16,map:["S...  K",".T#bb..","..Qbb..","#..  .#","....   "," GGG   "," GGG   ","  .E   "],foes:[["r","2,4 3,4"],["b","5,1 6,2"]]},
 {par:9,map:["S...  ..","..#..#..",".M...Q..",".#.M....","....#...","..#...#.","..  ...E"],foes:[["q","6,4"],["q","5,6"]]},
-{par:12,map:["S.Muu..",".#.uu.#","..Q....","..#.#..",".......","#.II..#","..II..."],foes:[["k","5,2 5,1"],["r","0,6 2,6"],["n","1,3 3,4"],["b","6,4 5,5 4,6 ~"]]}];
+{par:12,map:["S.Muu..",".#.uu.#","..Q....","..#.#..",".......","#.II..#","..II..."],foes:[["k","5,2 5,1"],["r","0,6 2,6"],["n","1,3 3,4"],["b","6,4 5,5 4,6 ~"]]},
+{par:5,map:["S..   ","...   ","....  ","..#.. "," .L.. ","  ....","   ..E"],foes:[["r","3,3 3,4 3,5 ~"],["r","4,5 4,4"]]},
+{par:8,map:["S.. ...","...#...",".......","..#.L..","#...#..",".......","...  .E"],foes:[["r","5,5 5,4 5,3 5,2 ~"],["b","5,1 4,2"],["b","5,6 4,5"]]},
+{par:8,map:["S..  ..",".#.....",".......","..#.#..",".......",".....#L","..  L.E"],foes:[["q","2,5"],["r","4,4 4,5"]]},
+{par:9,map:["S.c.. ","..#.c.",".cL...","c..c#.","..#...",".c..c.","  ..cE"],foes:[["r","5,3 5,2 5,1 ~"],["b","1,4 2,3"],["n","3,5 5,4"]]},
+{par:13,map:["S..  .P.","...  ...",".#.  L#L","...  ...",".P.  ...",".#.  ..E"],foes:[["r","6,3 5,3"],["b","0,4 1,3 2,2 ~"],["n","5,4 7,3 6,1 ~"]]},
+{par:11,map:["S..#..K","...H...","L......","#..#...","....GG.","..#.GG.","....GGE"],foes:[["r","1,3 1,2 1,1 ~"],["b","4,0 5,1"],["p","2,2 2,1 2,0 ~"]]},
+{par:9,map:["S..  ...","..#..#..","........",".#....L.","....#...","..#...#.","..  .L.E"],foes:[["q","4,6"],["q","2,4"],["r","5,5 5,4"]]},
+{par:9,map:["S..  ..",".#...#.",".......","..#.#.L","..L....",".#...#.","..   .."],foes:[["k","5,4 6,5"],["r","4,2 6,2"],["q","3,4"],["b","4,4 3,3 2,2 ~"]]}];
 // The rooms are split into settings with their own colours, abyss and music.
-const landOf=i=>i<24?i>>3:i<34?3:i<44?4:i<52?5:i<60?6:i<68?7:8;
+const landOf=i=>i<24?i>>3:i<34?3:i<44?4:i<52?5:i<60?6:i<68?7:i<76?8:9;
 const LANDS=[
 {name:'Crypt',lite:'#d8c7a4',dark:'#7d6b98',sl:['#a4917a','#5a4a72'],sr:['#7c6a66','#43355a'],under:['#43364f','#33283f'],deep:'#120c1b',fire:[1.25,.62,.22],mote:'#b9a5e0'},
 {name:'Flood',lite:'#c3d6bd',dark:'#4c8289',sl:['#8aa28c','#356068'],sr:['#64796f','#25474f'],under:['#2f4a4d','#213539'],deep:'#07171c',fire:[1.2,.7,.28],mote:'#9fe8dc'},
@@ -88,4 +96,5 @@ const LANDS=[
 {name:'Frost',lite:'#dde6f2',dark:'#6d7fae',sl:['#a9b6d0','#4f5e8a'],sr:['#8090b0','#3a466b'],under:['#46567c','#323f60'],deep:'#0a1224',fire:[1.2,.62,.28],mote:'#dff4ff'},
 {name:'Clockwork',lite:'#dcbf8c',dark:'#7a4a3c',sl:['#b08f5c','#5c342a'],sr:['#866a42','#43241d'],under:['#54382a','#3b261d'],deep:'#150b08',fire:[1.35,.68,.24],mote:'#ffcf7a'},
 {name:'Jungle',lite:'#d2d0a0',dark:'#5f8a56',sl:['#9d9a72','#4a6a42'],sr:['#757452','#345030'],under:['#4a4230','#332e22'],deep:'#0a140c',fire:[1.3,.7,.25],mote:'#c8ff8a'},
-{name:'Void',lite:'#aaa2e4',dark:'#4a4090',sl:['#7d73b8','#352c6c'],sr:['#5c5290','#261e54'],under:['#2f275a','#201a42'],deep:'#07040f',fire:[1.25,.55,.85],mote:'#ff9af0'}];
+{name:'Void',lite:'#aaa2e4',dark:'#4a4090',sl:['#7d73b8','#352c6c'],sr:['#5c5290','#261e54'],under:['#2f275a','#201a42'],deep:'#07040f',fire:[1.25,.55,.85],mote:'#ff9af0'},
+{name:'Desert',lite:'#efd8a6',dark:'#b87a45',sl:['#cda66a','#875532'],sr:['#a68049','#633b22'],under:['#6a4829','#49301c'],deep:'#1c0e0a',fire:[1.4,.7,.26],mote:'#ffd98a'}];

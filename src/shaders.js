@@ -20,7 +20,7 @@ void main(){vec4 a=texture2D(A,v),m=texture2D(M,v);vec2 px=floor(v*size);
  vec3 c=a.rgb*sum*ao*1.06+sp*.4;if(hp>6.&&e<.01&&n2.y>.3&&abs(n2.x)>.3)c+=vec3(.16,.2,.36)*.7;
  if(hp<.5&&e<.01&&n2.y<-.1){float dk=1.-smoothstep(.04,.34,dot(a.rgb,vec3(.33)));vec2 q2=px*.11; // light from the abyss on the undersides
   float ca=pow(1.-abs(sin(q2.x+sin(q2.y*1.3+t*.9)*1.4+t*.5)*sin(q2.y*.9-t*.6+q2.x*.4)),5.);
-  c+=amb*dk*(land<.5?vec3(.05,.035,.11):land<1.5?vec3(.05,.17,.17)*(.4+1.3*floor(ca*4.)/4.):land<2.5?vec3(.42,.12,.025)*(.75+.25*sin(t*1.3+px.x*.05)):land<4.5?vec3(.10,.13,.24):land<5.5?vec3(.06,.26,.24)*(.7+.3*sin(t*.6+px.x*.03)):land<6.5?vec3(.30,.15,.05):land<7.5?vec3(.08,.18,.05):vec3(.28,.08,.36)*(.7+.3*sin(t*.8+px.x*.04)));}
+  c+=amb*dk*(land<.5?vec3(.05,.035,.11):land<1.5?vec3(.05,.17,.17)*(.4+1.3*floor(ca*4.)/4.):land<2.5?vec3(.42,.12,.025)*(.75+.25*sin(t*1.3+px.x*.05)):land<4.5?vec3(.10,.13,.24):land<5.5?vec3(.06,.26,.24)*(.7+.3*sin(t*.6+px.x*.03)):land<6.5?vec3(.30,.15,.05):land<7.5?vec3(.08,.18,.05):land<8.5?vec3(.28,.08,.36)*(.7+.3*sin(t*.8+px.x*.04)):vec3(.34,.15,.07));}
  c=mix(c,a.rgb*(1.05+.12*sin(t*3.+w.x+w.y)),min(1.,e*1.2));
  vec3 add=vec3(0.);if(beam.w>0.){vec2 bp=px-beam.xy;float bx=abs(bp.x)/(17.+bp.y*-.06),by=-bp.y/74.;
   if(by>-.05&&by<1.){float f=(1.-smoothstep(.35,1.,bx))*pow(1.-clamp(by,0.,1.),1.4);f*=.75+.25*sin(bp.x*.55+t*1.1)*sin(bp.x*.23-t*.7);add=beam.w*f*vec3(1.,.74,.34)*.55;add=floor(add*12.+bay(px))/12.;}}
@@ -41,7 +41,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/dpr;vec2 w=(s-mid)/
  vec3 hc=land<.5?vec3(1.,.5,.2):land<1.5?vec3(.9,.6,.28):vec3(1.,.42,.14);
  vec3 col=bg*(1.-c.a)+c.rgb+gl*.7+hc*halo*.13*fade;
  float mist=K4.a;
- vec3 mc=land<.5?vec3(.34,.27,.55):land<1.5?vec3(.2,.5,.5):land<2.5?vec3(.5,.2,.13):land<3.5?vec3(.42,.5,.78):land<4.5?vec3(.45,.42,.26):land<5.5?vec3(.42,.62,.74):land<6.5?vec3(.5,.34,.2):land<7.5?vec3(.3,.5,.28):vec3(.45,.22,.62);col=mix(col,mc,mist*.17*fade); // low mist drifting over the board
+ vec3 mc=land<.5?vec3(.34,.27,.55):land<1.5?vec3(.2,.5,.5):land<2.5?vec3(.5,.2,.13):land<3.5?vec3(.42,.5,.78):land<4.5?vec3(.45,.42,.26):land<5.5?vec3(.42,.62,.74):land<6.5?vec3(.5,.34,.2):land<7.5?vec3(.3,.5,.28):land<8.5?vec3(.45,.22,.62):vec3(.62,.38,.24);col=mix(col,mc,mist*.17*fade); // low mist drifting over the board
  float g=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(g*.55,g*.85,g*1.25)+vec3(.0,.02,.05),frz*.62);
  vec2 vn=(s*dpr/res-.5);float vg=dot(vn,vn);col*=1.-vg*.75;col+=vec3(.75,.05,.1)*hurt*vg*2.2+vec3(1.,.72,.3)*win*(.12+.25*exp(-dl*.02));
  col=clamp(col,0.,1.);col=mix(col,col*col*(3.-2.*col),.32);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.12); // filmic contrast, richer colour
@@ -60,6 +60,12 @@ void main(){vec2 s=vec2(gl_FragCoord.x*2.,view.y-gl_FragCoord.y*2.);vec2 w=(s-mi
  vec3 bg;float fog=ns(b*.011+vec2(t*.05,t*.02))*.6+ns(b*.027-vec2(t*.07,0.))*.4;
  if(land<.5){vec2 cell=floor(q),fr=abs(fract(q)-.5);float ck=mod(cell.x+cell.y,2.);bg=mix(vec3(.045,.035,.075),vec3(.105,.075,.155),ck)*(.75+.35*hs(cell));bg*=1.-.5*step(.475,max(fr.x,fr.y));bg=mix(bg,vec3(.15,.115,.235),smoothstep(.38,.95,fog)*.75);}
  else if(land<1.5){vec2 r=b*vec2(.02,.04);float a1=ns(r+vec2(t*.22,t*.1)),a2=ns(r*1.7-vec2(t*.17,-t*.12)+a1);float cs=pow(1.-abs(a2*2.-1.),7.);bg=mix(vec3(.01,.055,.075),vec3(.02,.13,.15),a1);bg+=vec3(.1,.34,.33)*floor(cs*4.+.3)/4.*.42;bg=mix(bg,vec3(.05,.13,.16),smoothstep(.55,1.,fog)*.6);}
+ else if(land>8.5){float hy=-78.+ns(vec2(b.x*.008,2.))*16.,k=clamp((hy-b.y)/330.,0.,1.);bg=mix(vec3(.50,.20,.13),vec3(.20,.07,.19),smoothstep(0.,.35,k));bg=mix(bg,vec3(.045,.03,.11),smoothstep(.25,1.,k)); // dusk over the pyramids
+  float st=hs(floor(b/3.));bg+=vec3(1.,.9,.8)*step(.992,st)*smoothstep(.3,.8,k)*(.4+.5*sin(t*1.5+st*800.));
+  vec2 q0=b-vec2(74.,-150.);float sd=length(q0);bg+=vec3(.55,.22,.08)*exp(-max(sd-54.,0.)*.014)*.55;if(sd<54.&&(q0.y<4.||fract(q0.y*.085)>.12+q0.y*.007))bg=mix(vec3(.98,.68,.30),vec3(.88,.32,.20),clamp(q0.y/90.+.5,0.,1.))*.82;
+  float wv=ns(vec2(b.x*.004+t*.02,b.y*.03));bg=mix(bg,vec3(.42,.17,.20),smoothstep(.62,.8,wv)*smoothstep(.02,.2,k)*(1.-k)*.45);
+  for(int i=0;i<3;i++){float f=float(i),cx=i==0?-150.:i==1?-62.:176.,ht=i==0?70.:i==1?116.:92.,yy=-66.-b.y,d=ht-abs(b.x-cx)*.72;if(yy<d&&yy>-20.){float br=step(.86,fract(yy*.11));bg=mix(vec3(.30,.13,.11),vec3(.115,.05,.085),step(cx+(ht-yy)*.18,b.x))*(1.-br*.22);}}
+  for(int i=0;i<4;i++){float f=float(i),r=hy+8.+f*f*17.+f*26.+sin(b.x*(.013-f*.0022)+f*2.1)*(9.+f*6.)+ns(vec2(b.x*.02,f*4.))*12.;if(b.y>r){float cr=exp(-(b.y-r)*.055);bg=mix(vec3(.17,.075,.065),vec3(.055,.026,.045),f/3.)+vec3(.30,.12,.05)*cr*(1.-f*.2)*.55;bg*=1.-.10*step(.7,fract((b.y-r)*.07+ns(vec2(b.x*.03,f))*1.5));}}}
  else if(land>7.5){vec2 c=(s-mid)/bz-vec2(-70.,-215.)+cam*.05;float d=length(c*vec2(1.,1.25)),an=atan(c.y,c.x); // a black hole drinking the stars
   vec2 sw=vec2(an*1.6+log(d+20.)*3.2-t*.12,log(d+20.)*2.);float n1=ns(b*.012+vec2(t*.03,0.))*.55+ns(b*.03-vec2(0.,t*.03))*.3+ns(b*.07)*.15;bg=mix(vec3(.022,.012,.06),vec3(.055,.028,.13),n1);
   bg+=mix(vec3(.42,.10,.50),vec3(.10,.22,.62),ns(b*.008+9.))*floor(smoothstep(.45,.85,n1)*6.+.4)/6.*.55;
@@ -87,7 +93,7 @@ void main(){vec2 s=vec2(gl_FragCoord.x*2.,view.y-gl_FragCoord.y*2.);vec2 w=(s-mi
   vec2 mp=(s-mid)/bz-vec2(98.,-232.)+cam*.05;float md=length(mp);float cr=ns(mp*.075+7.);if(md<34.)bg=mix(vec3(.8,.82,.92),vec3(.62,.65,.8),step(.56,cr))*(.86+.14*smoothstep(34.,0.,length(mp+vec2(9.,9.))));bg+=vec3(.32,.38,.62)*exp(-max(md-34.,0.)*.022)*.5;
   vec2 cq=b*vec2(.0085,.021)+vec2(t*.035,0.);float c1=ns(cq)*.55+ns(cq*2.3+3.)*.3+ns(cq*5.1)*.15,lowc=smoothstep(.95,.1,up);float cm=smoothstep(.62-lowc*.22,.72-lowc*.2,c1);bg=mix(bg,mix(vec3(.17,.21,.40),vec3(.42,.48,.74),smoothstep(.5,.85,c1)),cm*(.35+.6*lowc));}
  else{vec2 r=b*vec2(.013,.026);float a1=ns(r+vec2(t*.02,0.)),rd=1.-abs(ns(r*1.6+a1*1.8)*2.-1.),r2=1.-abs(ns(r*3.7-a1)*2.-1.);float cr=smoothstep(.86,1.,rd)+.5*smoothstep(.9,1.,r2)*rd;cr=floor(cr*5.+.4)/5.;bg=mix(vec3(.05,.022,.03),vec3(.1,.05,.055),a1);bg+=vec3(.95,.3,.06)*cr*(.45+.25*sin(t*.9+a1*9.));bg=mix(bg,vec3(.16,.06,.05),smoothstep(.5,1.,fog)*.5);}
- vec2 b0=(s-mid)/bz+cam*.4;vec3 rc=land<.5?vec3(.5,.4,.75):land<1.5?vec3(.3,.7,.68):land<2.5?vec3(.95,.38,.14):land<3.5?vec3(.6,.68,1.):land<4.5?vec3(1.,.8,.4):land<5.5?vec3(.7,.95,1.):land<6.5?vec3(1.,.66,.28):land<7.5?vec3(.75,1.,.35):vec3(1.,.6,.95);
+ vec2 b0=(s-mid)/bz+cam*.4;vec3 rc=land<.5?vec3(.5,.4,.75):land<1.5?vec3(.3,.7,.68):land<2.5?vec3(.95,.38,.14):land<3.5?vec3(.6,.68,1.):land<4.5?vec3(1.,.8,.4):land<5.5?vec3(.7,.95,1.):land<6.5?vec3(1.,.66,.28):land<7.5?vec3(.75,1.,.35):land<8.5?vec3(1.,.6,.95):vec3(1.,.74,.4);
  vec2 mq=b0*.022+vec2(0.,t*.12),mi=floor(mq),mf=fract(mq)-.5;float mh=hs(mi);if(mh>.72){vec2 of=vec2(sin(t*.4+mh*40.),cos(t*.3+mh*70.))*.25;bg+=rc*smoothstep(.09,.0,length(mf-of))*(.35+.3*sin(t+mh*50.));}
  float mist=smoothstep(.35,.95,ns(w*vec2(.012,.024)+vec2(t*.09,t*.015))*.65+ns(w*vec2(.03,.055)-vec2(t*.06,0.))*.35);
  gl_FragColor=vec4(bg,mist);}`;

@@ -92,7 +92,13 @@ SPR.n=horse(-1,{w:'#d23a55',mane:['#5b1c40','#8a2c52','#43142f'],trim:'#e3b04b',
 const GLASS=(()=>{const s=new Sprite(28,38,14,31),g='#bfeaff',a='#f0a63c';s.lathe([[0,8,EDGE],[2.5,8,EDGE],[2.5,6,a],[5,6,a],[8,5,a],[9,5,g],[12,1.8,g],[13.5,1.8,a],[16,4.5,a],[19,6,a],[19.4,6,g],[22,6,g],[22,8,EDGE],[24.5,8,EDGE]]);s.px(-8,21,1,18,'#a8742c');s.px(8,21,1,18,'#a8742c');s.px(-4,19,1,3,'#ffffff',.5);s.px(-4,7,1,2,'#ffffff',.5);return s.done()})();
 const KEY=(()=>{const s=new Sprite(30,22,15,17),c='#ffc94f';for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){const d=Math.hypot(i,j);if(d<5.4&&d>2.2)s.set(7+i,8+j,c,i/6,-j/6)}s.px(-3,10,14,3,c,0,0,.4);s.px(4,7,2,4,c);s.px(8,7,2,5,c);return s.done()})();
 const ROOKP=piece('r','#6cc4f5','#3f86d8'),QUEENP=piece('q','#ff9af0','#c85fd0');
-const SHROOM=(()=>{const s=new Sprite(48,36,24,24);s.lathe([[0,6,'#f3e6cc'],[4,5,'#d9c6a4'],[4,13,'#a8243a'],[6,14,'#e2394f'],[8,12,'#e2394f'],[10,7,'#ee5262'],[11,1,'#ee5262']]);for(const[x,h,r]of[[-7,8,2],[5,9,2],[0,5,2],[9,6,1],[-2,11,1],[-11,5,1]])s.ball(x,h,r,'#fff6e6',.25);return s.done()})();
+// Jungle drum: red sides, gold hoops, tight cords, plain leather skin. The second one is the skin pushed in by a landing.
+const DRUM=[13,10].map((H,low)=>{const s=new Sprite(48,42,24,28),W='#b93a2c',G='#f0b03c',D='#a8701e',S=low?'#dcbd86':'#f1dcb0';s.lathe([[0,13.4,D],[.6,13.8,G],[2.4,13.8,G],[2.4,12.6,W],[H-2.4,12.6,W],[H-2.4,13.8,D],[H-1.8,13.8,G],[H,13.8,G],[H,12,S],[H,1,S]]);
+  const side=(x,h,c)=>{const r=12.6;if(Math.abs(x)<r)s.px(x,Math.round(h-Math.sqrt(r*r-x*x)*.5),1,1,c,0,x/r*.7,.2)},n=H-5;
+  for(let x=-12;x<=12;x++){const q=Math.asin(x/12.7)*12.7+60,z=Math.abs((q%8)-4)/4;for(const o of[0,1])side(x,2.6+z*n+o*.9,o?'#ffeccb':'#7e2119')}
+  for(let y=-12;y<=12;y+=1)for(let x=-12;x<=12;x++){if(y%2)continue;const r=Math.hypot(x,y);let c=null;if(low&&r<8.5)c='#c7a56c';if(r<4.4)c='#b93a2c';if(r<2)c='#f0b03c';if(r>11.2&&r<12.4)c='#cda868';if(c)s.px(x,H-y/2,1,1,c,0,0,.866)}
+  for(let a=0;a<130;a++){const q=a/130*6.283;s.px(Math.round(Math.cos(q)*13.2),Math.round(H+Math.sin(q)*6.6),1,1,'#ffd873',.4)}
+  return s.done()});
 const BOWL=new Sprite(24,24,12,20).lathe([[0,3.5,'#4a4156'],[2,2.2,'#4a4156'],[5,2.4,'#4a4156'],[7,6,'#6a5d78'],[10,8,'#6a5d78'],[10,6.2,'#ff8a2e']]).done();
 // Lever, thrown left or right
 const LEVER=[-1,1].map(d=>{const s=new Sprite(34,34,17,28);s.lathe([[0,6,'#4a5a66'],[2.5,6,'#4a5a66'],[3.5,4,'#7f95a0'],[5,3,'#7f95a0']]);for(let i=0;i<13;i++)s.px(Math.round(d*i*.62)-1,5+i,2,1,i%4===3?'#8fa3ad':'#c9d6dc');s.ball(Math.round(d*8.4),19,3,'#5ff0c0',.95);return s.done()});

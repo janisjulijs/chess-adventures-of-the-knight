@@ -6,7 +6,7 @@ let coach=null,after=false,intro=0,veilA=0,nudge=0;
 // The Tutorial button replays the basics once, without forgetting anything.
 const learn=id=>{again.delete(id);if(!taught.has(id)){taught.add(id);mem.set('taught',[...taught])}},again=new Set(),known=id=>taught.has(id)&&!again.has(id);
 for(const i in won)if(ROOMS[i]){const m=ROOMS[i].map.join(''),f=ROOMS[i].foes.map(q=>q[0]),L=[...'brnqk'].filter(t=>f.includes(t)); // floors already cleared need no lessons
-  if(+i===0)L.push('first');else L.push('enemies','take');for(const[c,ids]of[['H',['H','glass','now']],['K',['K','gates']],['c',['c']],['R',['R','stride']],['P',['P']],['T',['T']],['I',['I']],['M',['M']],['Q',['Q','stride2']]])if(m.includes(c))L.push(...ids);if(/[<>v^]/.test(m))L.push('W');if(/[uU]/.test(m))L.push('U');L.forEach(id=>taught.has(id)||learn(id))}
+  if(+i===0)L.push('first');else L.push('enemies','take');for(const[c,ids]of[['H',['H','glass','now']],['K',['K','gates']],['c',['c']],['R',['R','stride']],['P',['P']],['T',['T']],['I',['I']],['M',['M']],['L',['L']],['Q',['Q','stride2']]])if(m.includes(c))L.push(...ids);if(/[<>v^]/.test(m))L.push('W');if(/[uU]/.test(m))L.push('U');L.forEach(id=>taught.has(id)||learn(id))}
 const cells=ch=>{const o=[];for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++)if(ch.includes(tile(lv,x,y))&&!s.gone[x+','+y])o.push({c:[x,y],tall:{H:.95,K:.62,G:s.key?0:.6,u:s.beat?.4:0,U:s.beat?0:.4,M:.4}[tile(lv,x,y)]||0});return o};
 const foes=t=>s.e.filter(f=>!f.dead&&(!t||f.t===t)),me=()=>({c:s.k,tall:1});
 const reach=f=>[{c:f.p,tall:1},...attacks(lv,s,f).filter(q=>!'#'.includes(tile(lv,...q))).map(c=>({c}))];
@@ -32,6 +32,7 @@ R:()=>[{h:'Rook shrine',on:()=>cells('R')}],
 P:()=>[{h:'Portals',on:()=>cells('P')}],
 W:()=>[{h:'Wind',on:()=>cells('<>v^')}],
 M:()=>[{h:'Bouncy',on:()=>cells('M')}],
+L:()=>[{h:'Sun plate',on:()=>cells('L')},{h:'Burns straight lines',on:()=>{const c=cells('L')[0].c,o=[{c}];for(const[a,b]of ORT)for(let i=1;i<20;i++){const q=[c[0]+a*i,c[1]+b*i];if(solid(lv,s,...q))break;o.push({c:q,tall:foeAt(s,...q)?1:0})}return o}}],
 Q:()=>[{h:'Queen shrine',on:()=>cells('Q')}],
 stride2:()=>[{h:'Move like a queen',on:()=>[me(),...asHoles(safe())],move:safe,skip:()=>!safe().length}],
 I:()=>[{h:'Slippery',on:()=>cells('I')}],
@@ -69,7 +70,7 @@ function afterTurn(){if(s.over||coach)return;const q=[];
   if(!q.some(i=>!known(i))&&lvl>0&&known('enemies')&&T.some(t=>!t.bad&&foeAt(s,...t.q)))q.push('take');
   lessons(q)}
 function welcome(){const q=[];if(lvl===0)q.push('first');else{if(!known('enemies')&&lvl===1)q.push('enemies');
-    for(const t of'brnqk')if(foes(t).length)q.push(t);for(const c of'KHcRPTIMQ')if(has(c))q.push(c);if('<>v^'.split('').some(has))q.push('W');if(lv.blocks)q.push('U')}
+    for(const t of'brnqk')if(foes(t).length)q.push(t);for(const c of'KHcRPTIMQL')if(has(c))q.push(c);if('<>v^'.split('').some(has))q.push('W');if(lv.blocks)q.push('U')}
   lessons(q)}
 function box(h){if(h.el){const e=$(h.el);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return[r.left-8,r.top-8,r.right+8,r.bottom+8]}
   const[x,y]=toScreen(...at(...h.c)),z=Z();return[x-26*z,y-(h.tall?46*z*h.tall:13*z),x+26*z,y+(h.tall&&!h.sq?8:14)*z]}

@@ -1,4 +1,4 @@
-// ---- Sound. Everything is synthesised live: five looping tunes, one per setting, and all effects.
+// ---- Sound. Everything is synthesised live: seven looping tunes, one per setting, and all effects.
 const N2={C:0,D:2,E:4,F:5,G:7,A:9,B:11},midi=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return N2[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]+1)},hz=m=>440*2**((m-69)/12);
 const bars=t=>t.split('|').map(b=>b.trim().split(' ').map(q=>{const[n,l]=q.split(':');return[n==='-'?null:midi(n),+l]}));
 const TUNES=[
@@ -16,7 +16,13 @@ const TUNES=[
  b:bars('B5:6|A5:3 D6:3|B5:4 G5:2|E5:6|C6:3 B5:3|A5:3 E5:3|F#5:2 G5:1 A5:3|D5:6')},
 {bpm:96,beats:8,chords:['D3 F3 A3','A2 C#3 E3','D3 F3 Bb3','F3 A3 C4','G2 Bb2 D3','D3 F3 A3','E3 G3 Bb3','A2 C#3 E3'],arp:[0,2,1,3,2,4,3,1],voice:'reed',drum:'x...o..o',
  a:bars('D5:2 F5:1 E5:1 D5:2 A4:2|C#5:2 E5:1 D5:1 C#5:4|D5:2 F5:2 Bb5:2 A5:2|A5:3 G5:1 F5:4|G5:2 Bb5:1 A5:1 G5:2 D5:2|F5:2 A5:1 G5:1 F5:2 D5:2|E5:2 G5:2 Bb5:2 G5:2|E5:2 F5:1 E5:1 C#5:4'),
- b:bars('A5:4 D6:4|C#6:2 B5:1 C#6:1 A5:4|D6:2 C6:2 Bb5:2 A5:2|C6:4 A5:4|Bb5:3 A5:1 G5:4|A5:3 G5:1 F5:4|G5:2 F5:2 E5:2 D5:2|C#5:4 E5:4')}];
+ b:bars('A5:4 D6:4|C#6:2 B5:1 C#6:1 A5:4|D6:2 C6:2 Bb5:2 A5:2|C6:4 A5:4|Bb5:3 A5:1 G5:4|A5:3 G5:1 F5:4|G5:2 F5:2 E5:2 D5:2|C#5:4 E5:4')},
+{bpm:72,beats:8,chords:['A2 E3 C4','F2 C3 A3','C3 G3 E4','G2 D3 B3','A2 E3 C4','D3 A3 F4','F2 C3 A3','E3 G#3 B3'],arp:[0,2,1,4,3,2,4,1],voice:'bell',drum:'x.....o.',
+ a:bars('E5:3 A5:1 C6:4|B5:2 A5:2 F5:4|G5:3 E5:1 C5:4|D5:2 G5:2 B5:4|C6:3 B5:1 A5:2 E5:2|F5:3 A5:1 D6:4|C6:2 A5:2 F5:4|G#5:4 B5:4'),
+ b:bars('A5:6 E5:2|F5:4 C6:4|E6:3 D6:1 C6:4|B5:4 G5:4|A5:2 C6:2 E6:4|D6:3 C6:1 A5:4|F5:2 A5:2 C6:4|B5:4 E5:4')},
+{bpm:116,beats:8,chords:['G2 Bb2 D3','G2 Bb2 D3','Eb3 G3 Bb3','D3 F#3 A3','G2 Bb2 D3','C3 Eb3 G3','Eb3 G3 Bb3','D3 F#3 A3'],arp:[0,3,1,3,2,3,1,3],voice:'reed',drum:'xoo.xoo.',
+ a:bars('G5:1 -:1 G5:1 A5:1 Bb5:2 G5:2|D5:1 -:1 D5:1 F#5:1 G5:4|Bb5:1 -:1 Bb5:1 A5:1 G5:2 Eb5:2|F#5:2 A5:2 D5:4|G5:1 -:1 G5:1 A5:1 Bb5:2 D6:2|C6:2 Bb5:1 A5:1 G5:4|Eb5:1 G5:1 Bb5:2 A5:2 G5:2|F#5:2 D5:2 A5:4'),
+ b:bars('D6:3 C6:1 Bb5:2 A5:2|G5:4 D5:4|Eb6:3 D6:1 C6:2 Bb5:2|A5:6 F#5:2|D6:2 Bb5:2 G5:4|C6:2 Eb6:2 C6:4|Bb5:2 G5:2 Eb5:4|D5:2 F#5:2 A5:4')}];
 // eight-bar sections: which layers play
 const FORM=['ah','ahB','ahBMd','aBNd','phb','ahBMdp','aBNdp','ph'];
 class Synth{
@@ -60,6 +66,8 @@ class Synth{
     if(k==='win')[62,66,69,74,78,81,86].forEach((m,i)=>this.bell(m,t+i*.085,.4,.13,F));
     if(k==='lever'){this.kick(t,.45,F);for(let i=0;i<5;i++)this.hiss(t+.05+i*.06,.08,420+i*90,240,.24,F,'bandpass',.4)}
     if(k==='wind')this.hiss(t,.45,500,2600,.3,F,'bandpass',.5);
+    if(k==='slide'){this.hiss(t,.4,5200,2200,.16,F,'highpass',.4);[88,83].forEach((m,i)=>this.bell(m,t+i*.09,.2,.05,F))}
+    if(k==='block')for(let i=0;i<4;i++)this.hiss(t+i*.055,.05,1500-i*150,700,.13,F,'bandpass',.25);
     if(k==='coin')[88,93].forEach((m,i)=>this.bell(m,t+i*.07,.2,.1,F));
     if(k==='buy')[74,79,83,86,91].forEach((m,i)=>this.bell(m,t+i*.06,.4,.13,F));
     if(k==='ignite'){this.hiss(t,.7,300,1500,.3,F,'bandpass',.6);this.kick(t,.25,F)}

@@ -6,14 +6,14 @@ const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
 function route(s){const pp=s.endsWith('~');const p=s.replace('~','').trim().split(' ').map(q=>q.split(',').map(Number));
   return pp?[...p,...p.slice(1,-1).reverse()]:p}
 function load(def){
-  const lv={name:def.name,hint:def.hint,par:def.par,rows:def.map,h:def.map.length,w:Math.max(...def.map.map(r=>r.length)),king:false};
+  const lv={name:def.name,hint:def.hint,par:def.par,rows:def.map,h:def.map.length,w:Math.max(...def.map.map(r=>r.length)),king:false,ice:def.map.join('').includes('I'),blocks:/[uU]/.test(def.map.join(''))};
   let k;def.map.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='S')k=[x,y]}));
   const e=def.foes.map(([t,s])=>{const path=route(s);if(t==='k')lv.king=true;return{t,path,i:0,p:path[0],dead:false}});
-  return[lv,{k,e,key:false,open:false,gone:{},flip:false,glass:0,form:'n',turn:0,over:null}];
+  return[lv,{k,e,key:false,open:false,gone:{},flip:false,beat:false,glass:0,form:'n',turn:0,over:null}];
 }
 const tile=(lv,x,y)=>(lv.rows[y]||'')[x]||' ';
 function solid(lv,s,x,y){ // true when nothing can stand here
-  const c=tile(lv,x,y);return c===' '||c==='#'||(c==='G'&&!s.key)||(c==='B'&&s.flip)||(c==='b'&&!s.flip)||!!(c==='c'&&s.gone[x+','+y])}
+  const c=tile(lv,x,y);return c===' '||c==='#'||(c==='G'&&!s.key)||(c==='B'&&s.flip)||(c==='b'&&!s.flip)||(c==='u'&&s.beat)||(c==='U'&&!s.beat)||!!(c==='c'&&s.gone[x+','+y])}
 const foeAt=(s,x,y)=>s.e.find(f=>!f.dead&&f.p[0]===x&&f.p[1]===y);
 function face(f){ // pawns look where they walk next
   const n=f.path[(f.i+1)%f.path.length];return[Math.sign(n[0]-f.p[0]),Math.sign(n[1]-f.p[1])]}
@@ -41,23 +41,26 @@ function queenStep(lv,s,q){ // one step along the shortest walk to the knight
   const D={[s.k]:0},Q=[s.k];for(const c of Q)for(const[a,b]of ALL){const n=[c[0]+a,c[1]+b];if(!solid(lv,s,n[0],n[1])&&!(n in D)){D[n]=D[c]+1;Q.push(n)}}
   let best=q.p,bd=D[q.p]??1e9;for(const[a,b]of ALL){const n=[q.p[0]+a,q.p[1]+b];if(n in D&&D[n]<bd&&!foeAt(s,n[0],n[1])&&!same(n,s.k)){bd=D[n];best=n}}return best}
 // One full turn: you act, an enemy that attacks your square takes you, otherwise all enemies move.
-function step(lv,s0,to){const s=copy(s0),from=s.k;s.turn++;s.took=s.via=null;s.wind=false;s.fell=[];
+function step(lv,s0,to){const s=copy(s0),from=s.k;s.turn++;s.took=s.via=null;s.wind=s.slid=false;s.fell=[];
   if(to==='wait')s.glass--;
   else{const f=foeAt(s,to[0],to[1]);if(f){f.dead=true;s.took=f}
+    const X=to[0]-from[0],Y=to[1]-from[1],go=Math.abs(X)>Math.abs(Y)?[Math.sign(X),0]:[0,Math.sign(Y)]; // ice carries you on along the long side of the leap
     s.form='n';s.k=to;if(tile(lv,from[0],from[1])==='c')s.gone[from]=1;
     if(f&&f.t==='k'){s.over='win';return s}
-    for(let n=0;n<4;n++){ // what the square does; wind carries you on to the next one
+    for(let n=0;n<(lv.ice?12:4);n++){ // what the square does; wind carries you on to the next one
       const c=tile(lv,s.k[0],s.k[1]),id=s.k+'';
       if(c==='K')s.key=true;if(c==='H'&&!s.gone[id]){s.gone[id]=1;s.glass++}if(c==='R')s.form='r';if(c==='E'){s.over='win';return s}
-      if(c==='T'){s.flip=!s.flip;for(const g of s.e)if(!g.dead&&solid(lv,s,g.p[0],g.p[1])){g.dead=true;s.fell.push(g.p)}} // lever: bridges swap, and whoever stood on one falls
+      if(c==='T'){s.flip=!s.flip;for(const g of s.e)if(!g.dead&&'Bb'.includes(tile(lv,...g.p))&&solid(lv,s,g.p[0],g.p[1])){g.dead=true;s.fell.push(g.p)}} // lever: bridges swap, and whoever stood on one falls
       let to2=null;if(c==='P'&&!n)to2=twin(lv,s.k);else if(WIND[c]){const q=[s.k[0]+WIND[c][0],s.k[1]+WIND[c][1]];if(!solid(lv,s,q[0],q[1]))to2=q}
-      if(!to2)break;if(!s.via)s.via=s.k;if(WIND[c])s.wind=true;s.k=to2;const g=foeAt(s,to2[0],to2[1]);if(g){g.dead=true;s.took=g;if(g.t==='k'){s.over='win';return s}}if(c==='P')break}}
+      else if(c==='I'&&!(n&&s.took)){const q=[s.k[0]+go[0],s.k[1]+go[1]];if(!solid(lv,s,q[0],q[1])){to2=q;s.slid=true}}
+      if(!to2)break;if(!s.via)s.via=s.k;if(WIND[c]||c==='I')s.wind=true;s.k=to2;const g=foeAt(s,to2[0],to2[1]);if(g){g.dead=true;s.took=g;if(g.t==='k'){s.over='win';return s}}if(c==='P')break}}
   const d=danger(lv,s)[s.k];if(d){s.over='dead';s.by=d[0];return s}
+  if(lv.blocks)s.beat=!s.beat;                    // blocks trade places before the enemies walk; on a raised one nothing reaches you
   for(const f of s.e){if(f.dead)continue;
     if(f.t==='q')f.p=queenStep(lv,s,f);
     else{const i=(f.i+1)%f.path.length,n=f.path[i];if(clearLine(lv,s,f.p,n,f)){f.p=n;f.i=i}}}
   return s}
-const keyOf=s=>[s.k,+s.key,+s.flip,s.form,s.glass,Object.keys(s.gone).sort(),s.e.map(f=>f.dead?'x':f.path.length>1?f.i:f.p)].join('|');
+const keyOf=s=>[s.k,+s.key,+s.flip,+s.beat,s.form,s.glass,Object.keys(s.gone).sort(),s.e.map(f=>f.dead?'x':f.path.length>1?f.i:f.p)].join('|');
 function solve(lv,s,cap=60000){let Q=[[s,null,null]],seen=new Set([keyOf(s)]),d=0;
   while(Q.length&&seen.size<cap){d++;const N=[];for(const node of Q){const s=node[0];
     const acts=moves(lv,s);if(s.glass>0)acts.push('wait');

@@ -46,7 +46,7 @@ function logo(){const W=156,H=88,c=canvas(W,H),g=c.getContext('2d'),key=(x,y)=>y
 
 // ---- The win screen: the knight takes a bow and the coins are counted out
 function party(){const r=ROOMS[lvl],mine=s,w=$('win'),g=gain||{clear:0,fast:0},best=won[lvl]<=r.par,cash=purse(),d=calm?0:.55,n=nextRoom(lvl);
-  const title=s.turn<=r.par?'Perfect!':'Floor cleared!';$('wt').innerHTML=[...title].map((c,i)=>`<i style="animation-delay:${(d+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',title);$('wk').src=picture('knight',wear.knight);
+  const title=s.turn<=r.par?'Perfect!':'Floor cleared!';$('wt').innerHTML=[...title].map((c,i)=>`<i style="animation-delay:${(d+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',title);$('wk').src=picture('me',wear.hat);
   const card=(on,neu,amt,txt,del)=>`<li class="${on?'on':'off'} ${neu?'neu':''}" style="animation-delay:${d+del}s"><i class="coin"></i>${neu||!on?`<b>+${amt}</b>`:''}<span>${txt}</span></li>`;
   $('wc').innerHTML=card(true,g.clear,CLEAR,'Cleared',.55)+card(best,g.fast,FAST,`${r.par} turns`,.85);
   $('wn').textContent=n<0?'Floors':n<lvl?`Floor ${n+1}`:'Next floor';

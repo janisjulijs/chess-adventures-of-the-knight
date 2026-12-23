@@ -6,8 +6,8 @@ let coach=null,after=false,intro=0,veilA=0,nudge=0;
 // The Tutorial button replays the basics once, without forgetting anything.
 const learn=id=>{again.delete(id);if(!taught.has(id)){taught.add(id);mem.set('taught',[...taught])}},again=new Set(),known=id=>taught.has(id)&&!again.has(id);
 for(const i in won)if(ROOMS[i]){const m=ROOMS[i].map.join(''),f=ROOMS[i].foes.map(q=>q[0]),L=[...'brnqk'].filter(t=>f.includes(t)); // floors already cleared need no lessons
-  if(+i===0)L.push('first');else L.push('enemies','take');for(const[c,ids]of[['H',['H','glass','now']],['K',['K','gates']],['c',['c']],['R',['R','stride']],['P',['P']],['T',['T']]])if(m.includes(c))L.push(...ids);if(/[<>v^]/.test(m))L.push('W');L.forEach(id=>taught.has(id)||learn(id))}
-const cells=ch=>{const o=[];for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++)if(ch.includes(tile(lv,x,y))&&!s.gone[x+','+y])o.push({c:[x,y],tall:{H:.95,K:.62,G:s.key?0:.6}[tile(lv,x,y)]||0});return o};
+  if(+i===0)L.push('first');else L.push('enemies','take');for(const[c,ids]of[['H',['H','glass','now']],['K',['K','gates']],['c',['c']],['R',['R','stride']],['P',['P']],['T',['T']],['I',['I']]])if(m.includes(c))L.push(...ids);if(/[<>v^]/.test(m))L.push('W');if(/[uU]/.test(m))L.push('U');L.forEach(id=>taught.has(id)||learn(id))}
+const cells=ch=>{const o=[];for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++)if(ch.includes(tile(lv,x,y))&&!s.gone[x+','+y])o.push({c:[x,y],tall:{H:.95,K:.62,G:s.key?0:.6,u:s.beat?.4:0,U:s.beat?0:.4}[tile(lv,x,y)]||0});return o};
 const foes=t=>s.e.filter(f=>!f.dead&&(!t||f.t===t)),me=()=>({c:s.k,tall:1});
 const reach=f=>[{c:f.p,tall:1},...attacks(lv,s,f).filter(q=>!'#'.includes(tile(lv,...q))).map(c=>({c}))];
 const safe=()=>T.filter(t=>!t.bad).map(t=>t.q),asHoles=a=>a.map(c=>({c,sq:1,tall:foeAt(s,...c)?1:0}));
@@ -31,6 +31,8 @@ c:()=>[{h:'Breaks behind you',on:()=>cells('c')}],
 R:()=>[{h:'Rook shrine',on:()=>cells('R')}],
 P:()=>[{h:'Portals',on:()=>cells('P')}],
 W:()=>[{h:'Wind',on:()=>cells('<>v^')}],
+I:()=>[{h:'Slippery',on:()=>cells('I')}],
+U:()=>[{h:'Blocks go up and down',on:()=>cells('uU')},{h:'Safe on top',on:()=>cells('U')}],
 T:()=>[{h:'Lever',on:()=>cells('T')},{h:'Moves the bridges',on:()=>cells('Bb')}],
 glass:()=>[
  {h:'Tap to look ahead',on:()=>[{el:'slot-glass'}],press:['slot-glass'],done:()=>!!armed},
@@ -64,7 +66,7 @@ function afterTurn(){if(s.over||coach)return;const q=[];
   if(!q.some(i=>!known(i))&&lvl>0&&known('enemies')&&T.some(t=>!t.bad&&foeAt(s,...t.q)))q.push('take');
   lessons(q)}
 function welcome(){const q=[];if(lvl===0)q.push('first');else{if(!known('enemies')&&lvl===1)q.push('enemies');
-    for(const t of'brnqk')if(foes(t).length)q.push(t);for(const c of'KHcRPT')if(has(c))q.push(c);if('<>v^'.split('').some(has))q.push('W')}
+    for(const t of'brnqk')if(foes(t).length)q.push(t);for(const c of'KHcRPTI')if(has(c))q.push(c);if('<>v^'.split('').some(has))q.push('W');if(lv.blocks)q.push('U')}
   lessons(q)}
 function box(h){if(h.el){const e=$(h.el);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return[r.left-8,r.top-8,r.right+8,r.bottom+8]}
   const[x,y]=toScreen(...at(...h.c)),z=Z();return[x-26*z,y-(h.tall?46*z*h.tall:13*z),x+26*z,y+(h.tall&&!h.sq?8:14)*z]}

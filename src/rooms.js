@@ -1,4 +1,4 @@
-// ---- Floors. S start, E exit, # wall, K key, G gate, H hourglass, R rook shrine, c crumbling, P linked portals, < > ^ v wind, T lever, B bridge that starts up, b bridge that starts down.
+// ---- Floors. S start, E exit, # wall, K key, G gate, H hourglass, R rook shrine, c crumbling, P linked portals, < > ^ v wind, T lever, B bridge that starts up, b bridge that starts down, I ice, u block that starts down, U block that starts up.
 // foes: [type, route]; p pawn, b bishop, r rook, q queen, k king, n rider (enemy knight). par = fewest turns, found by solve().
 const ROOMS=[
 {par:4,map:["S..   "," ..   ","  ....","   ...",".. .. ",".#..  ","  ..E "],foes:[]},
@@ -44,12 +44,30 @@ const ROOMS=[
 {par:13,map:["S...  ",".T#...","......",".H.. .","#...bb","..#.bb","...#. "," ..#.E"],foes:[["b","1,4 2,3"],["b","2,4 1,5 0,6 ~"],["r","5,3 5,2"]]},
 {par:15,map:["S..  .K",".T.bb..","...bb.#",".#.  ..","...    ","GGG    ","GGG    ","..E    "],foes:[["r","5,0 5,1"],["b","5,2 6,3"],["p","2,2 2,1 2,0 ~"]]},
 {par:9,map:["S.c.  ..",".T.cbb..","..#.bb#.","c...  ..","..#.BB.T",".c..BB..","....  .E"],foes:[["r","0,6 1,6 2,6 ~"],["b","7,2 6,1"],["n","0,5 1,3 2,5 ~"]]},
-{par:8,map:["S..  ..",".#.bb..","..Tbb..","...  .#",".#.BB..","...BBT.","...  .."],foes:[["k","5,4 6,4"],["r","1,5 0,5"],["n","5,3 6,1"]]}];
+{par:8,map:["S..  ..",".#.bb..","..Tbb..","...  .#",".#.BB..","...BBT.","...  .."],foes:[["k","5,4 6,4"],["r","1,5 0,5"],["n","5,3 6,1"]]},
+{par:5,map:["S..  ","...  ",".III.",".III.","  ...","  ..E"],foes:[["p","2,1 2,2 2,3 ~"]]},
+{par:10,map:["S... ..","..#. ..",".III...",".III#..","...III.","#..III."," .....E"],foes:[["r","4,2 3,2"],["p","4,5 5,5 6,5 ~"]]},
+{par:9,map:["S..#..","..II..",".#II.H","......","..II#.","#.II..","  ...E"],foes:[["b","5,4 4,5"],["b","3,6 2,5"]]},
+{par:9,map:["S.. .K.","..III..",".#III..",".. .#..","   GGG","   GGG","   ..E"],foes:[["r","2,2 3,2"],["b","4,1 5,2 6,3 ~"]]},
+{par:11,map:["S..  .P.",".II  ...",".II  III","P..  III","...  .#.",".#.  ..E"],foes:[["n","6,2 5,0"],["p","7,3 7,2 7,1 7,0 ~"],["b","7,4 6,3"]]},
+{par:8,map:["S.c.  ","..II. ",".#IIc.","c.cII.","..#II.","  c..c","  ...E"],foes:[["r","3,3 3,2"],["b","5,4 4,3"],["p","0,1 1,1 2,1 3,1 ~"]]},
+{par:9,map:["S..  ...",".II..II.",".II#.II.","....#...",".#.II...","...II.#.","  ....E "],foes:[["q","6,2"],["r","5,2 5,0"]]},
+{par:8,map:["S.. ...",".II#II.",".II.II.","#..#..#",".II.II.",".II#II.","... ..."],foes:[["k","6,6 5,6"],["r","1,2 2,2 3,2 4,2 ~"],["n","2,6 3,4 1,3 ~"]]},
+{par:8,map:["S..   ","...   ",".uuu..",".UUU..","  ....","  UUU.","  uuu.","   ..E"],foes:[["p","0,1 0,2 0,3 ~"],["p","4,3 5,3"]]},
+{par:8,map:["S..uu..","...uu..",".#.....","UU..#..","UU.....","...uu..","#..uu.E"],foes:[["r","3,3 3,2"],["b","1,6 2,5"]]},
+{par:10,map:["S.u....",".#u.U..","..u.U#.","....U..",".uuu...","...#.U.","....U.E"],foes:[["r","3,2 3,0"],["r","5,3 6,3"],["p","1,6 1,5"]]},
+{par:11,map:["S..  ..",".T.bb..","...bb.#","..u  ..","#.u  UU","...BBUU",".#.BB..","     .E"],foes:[["b","1,3 2,2"],["r","1,5 2,5"]]},
+{par:13,map:["S..  ..",".R.uu..","...uu#.","#UU ...",".UU ...","...uu..",".#.uu.E"],foes:[["b","5,3 6,2"],["n","6,4 4,3"]]},
+{par:17,map:["S..uuK.","...uu..",".#..#..","UU.....","UU.H...","   GGG ","   GGG ","   ..E "],foes:[["r","5,3 5,1"],["b","6,3 5,4"],["p","6,1 6,0"]]},
+{par:9,map:["S.. u...","..#uu...","..U.uu#.","UUU.....","..#..UU.",".uu..UU.",".uu....E"],foes:[["q","5,6"],["r","7,3 5,3 3,3 ~"]]},
+{par:11,map:["S..u...",".#.u.#.","...#...","UU...UU","...#...",".#.u.#.","...u..."],foes:[["k","5,2 6,1"],["r","2,4 1,4"],["n","4,4 2,5"]]}];
 // The rooms are split into settings with their own colours, abyss and music.
-const landOf=i=>i<24?i>>3:i<34?3:4;
+const landOf=i=>i<24?i>>3:i<34?3:i<44?4:i<52?5:6;
 const LANDS=[
 {name:'Crypt',lite:'#d8c7a4',dark:'#7d6b98',sl:['#a4917a','#5a4a72'],sr:['#7c6a66','#43355a'],under:['#43364f','#33283f'],deep:'#120c1b',fire:[1.25,.62,.22],mote:'#b9a5e0'},
 {name:'Flood',lite:'#c3d6bd',dark:'#4c8289',sl:['#8aa28c','#356068'],sr:['#64796f','#25474f'],under:['#2f4a4d','#213539'],deep:'#07171c',fire:[1.2,.7,.28],mote:'#9fe8dc'},
 {name:'Ember',lite:'#d2c3b8',dark:'#5d566c',sl:['#9c8b84','#474055'],sr:['#73635f','#332c3f'],under:['#413640','#30262f'],deep:'#1c0b0a',fire:[1.35,.52,.16],mote:'#ff9a4a'},
 {name:'Sky',lite:'#c6cce4',dark:'#5f6fae',sl:['#aab2cf','#525f94'],sr:['#838bab','#3c4777'],under:['#454e78','#333a5e'],deep:'#0c1024',fire:[1.2,.66,.3],mote:'#cfd8ff'},
-{name:'Palace',lite:'#e9e0c8',dark:'#3b7763',sl:['#bfae86','#2a5a4a'],sr:['#94845f','#1d4235'],under:['#5a4a34','#3f3424'],deep:'#0d1510',fire:[1.25,.75,.32],mote:'#ffe3a0'}];
+{name:'Palace',lite:'#e9e0c8',dark:'#3b7763',sl:['#bfae86','#2a5a4a'],sr:['#94845f','#1d4235'],under:['#5a4a34','#3f3424'],deep:'#0d1510',fire:[1.25,.75,.32],mote:'#ffe3a0'},
+{name:'Frost',lite:'#dde6f2',dark:'#6d7fae',sl:['#a9b6d0','#4f5e8a'],sr:['#8090b0','#3a466b'],under:['#46567c','#323f60'],deep:'#0a1224',fire:[1.2,.62,.28],mote:'#dff4ff'},
+{name:'Clockwork',lite:'#dcbf8c',dark:'#7a4a3c',sl:['#b08f5c','#5c342a'],sr:['#866a42','#43241d'],under:['#54382a','#3b261d'],deep:'#150b08',fire:[1.35,.68,.24],mote:'#ffcf7a'}];

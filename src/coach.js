@@ -63,13 +63,13 @@ function frameCells(q){const h=q.on().filter(o=>o.c);if(!h.length)return;const[a
   if(off){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);[cam.tx,cam.ty]=hold((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,z)}}
 const toScreen=(x,y)=>{const[a,b]=mid(),z=Z();return[(x-cam.x)*z+a,(y-cam.y)*z+b]};
 // Runs when a turn has fully played out
-function afterTurn(){if(s.over||coach)return;const q=[];
+function afterTurn(){if(s.over||coach||trial)return;const q=[];
   if(s.glass&&!known('glass'))q.push('glass');
   else if(s.glass&&lvl===2&&!known('now')){const r=solve(lv,s,8000);if(r&&r.first==='wait')q.push('now')}
   if(s.key&&has('G'))q.push('gates');if(s.form==='r')q.push('stride');if(s.form==='q')q.push('stride2');
   if(!q.some(i=>!known(i))&&lvl>0&&known('enemies')&&T.some(t=>!t.bad&&foeAt(s,...t.q)))q.push('take');
   lessons(q)}
-function welcome(){const q=[];if(lvl===0)q.push('first');else{if(!known('enemies')&&lvl===1)q.push('enemies');
+function welcome(){if(trial)return;const q=[];if(lvl===0)q.push('first');else{if(!known('enemies')&&lvl===1)q.push('enemies');
     for(const t of'brnqk')if(foes(t).length)q.push(t);for(const c of'KHcRPTIMQL')if(has(c))q.push(c);if('<>v^'.split('').some(has))q.push('W');if(lv.blocks)q.push('U')}
   lessons(q)}
 function box(h){if(h.el){const e=$(h.el);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return[r.left-8,r.top-8,r.right+8,r.bottom+8]}

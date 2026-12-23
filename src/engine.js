@@ -66,6 +66,8 @@ function step(lv,s0,to){const s=copy(s0),from=s.k;s.turn++;s.took=s.via=null;s.w
     else{const i=(f.i+1)%f.path.length,n=f.path[i];if(clearLine(lv,s,f.p,n,f)){f.p=n;f.i=i}}}
   return s}
 const keyOf=s=>[s.k,+s.key,+s.flip,+s.beat,s.form,s.glass,Object.keys(s.gone).sort(),s.e.map(f=>f.dead?'x':f.path.length>1?f.i:f.p)].join('|');
+// Replays a list of moves: true if every one is legal and the last one wins
+function proves(def,list){let[lv,s]=load(def);for(const a of list){if(s.over||(a==='wait'?s.glass<1:!moves(lv,s).some(q=>same(q,a))))return false;s=step(lv,s,a)}return s.over==='win'}
 function solve(lv,s,cap=60000){let Q=[[s,null,null]],seen=new Set([keyOf(s)]),d=0;
   while(Q.length&&seen.size<cap){d++;const N=[];for(const node of Q){const s=node[0];
     const acts=moves(lv,s);if(s.glass>0)acts.push('wait');

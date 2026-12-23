@@ -2,7 +2,7 @@
 const DIORAMA={par:0,map:[" ..#.  ","#..... "," .S...#",".......","#..... "," ..#.. ","   ..  "],foes:[['r','1,1 3,1 5,1 ~'],['b','0,3 1,2'],['q','6,3 5,3'],['p','1,5 2,5'],['k','3,6 4,6']]};
 const TOUR=[[4,3],[2,4],[3,2],[4,4],[2,3],[4,2],[3,4],[2,2]];
 let tour=0,nextLeap=0,trip=null,launch=0;
-function menu(){again.clear();dropCoach();if(mode==='game')keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop');wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());muster(land);document.body.classList.add('menu');document.body.classList.remove('over');
+function menu(){again.clear();dropCoach();if(mode==='game'&&!trial)keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop','edit','trial');trial=draft=null;wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());muster(land);document.body.classList.add('menu');document.body.classList.remove('over');
   [lv,s]=load(DIORAMA);hist=[];acts=[];anim=armed=look=tip=null;sel=-1;parts=[];T=[];D={};gate=0;tour=0;dir=0;$('end').hidden=$('ask').hidden=$('win').hidden=true;say('');
   menuText();
   size();world();home();snap();nextLeap=performance.now()+2600}
@@ -13,12 +13,13 @@ function menuTick(now){if(mode!=='menu'||anim||now<nextLeap||calm)return;nextLea
 // Checkered wipe between scenes
 function go(fn){if(trip)return;if(calm){fn();return}trip={t:performance.now(),fn};document.body.classList.add('trip');AU.fx('tick')}
 function travel(now){if(!trip)return;const e=now-trip.t;if(trip.fn){fx.wipe=Math.min(1,e/420);if(e>=470){const f=trip.fn;trip.fn=null;f();trip.t=performance.now();document.body.classList.remove('trip')}}else{fx.wipe=1-Math.min(1,Math.max(0,e-60)/560);if(e>640){fx.wipe=0;trip=null}}}
+const backToEdit=()=>go(()=>edit(trial.d,true));
 function play(){const k=keep||{room:lastRoom(),acts:[]};keep=null;go(()=>start(ROOMS[k.room]?k.room:0,k.acts))}
-$('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
+$('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>trial?backToEdit():go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
 $('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
 $('msnd').onclick=()=>$('snd').click();
 // Android's back button: closes what is open, then goes to the menu, then leaves
-window.gameBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='game'){go(menu);return true}return false};
+window.gameBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='edit'){if(pickd>=0){pickd=-1;skey='';panel()}else leaveEdit();return true}if(trial){backToEdit();return true}if(mode==='game'){go(menu);return true}return false};
 
 // ---- Logo, drawn pixel by pixel. The I in KNIGHT is a sword.
 const GLYPH={K:'####..####|####..####|.##...##..|.##..##...|.##.##....|.####.....|.####.....|.##.##....|.##..##...|.##...##..|####..####|####..####',
@@ -49,10 +50,10 @@ function party(){const r=ROOMS[lvl],mine=s,w=$('win'),g=gain||{clear:0,fast:0},b
   const title=s.turn<=r.par?'Perfect!':'Floor cleared!';$('wt').innerHTML=[...title].map((c,i)=>`<i style="animation-delay:${(d+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',title);$('wk').src=picture('knight',wear.knight);
   const card=(on,neu,amt,txt,del)=>`<li class="${on?'on':'off'} ${neu?'neu':''}" style="animation-delay:${d+del}s"><i class="coin"></i>${neu||!on?`<b>+${amt}</b>`:''}<span>${txt}</span></li>`;
   $('wc').innerHTML=card(true,g.clear,CLEAR,'Cleared',.55)+card(best,g.fast,FAST,`${r.par} turns`,.85);
-  $('wn').textContent=n<0?'Floors':n<lvl?`Floor ${n+1}`:'Next floor';
+  $('purse').hidden=false;$('wn').disabled=false;$('ww').textContent='Main menu';$('wn').textContent=n<0?'Floors':n<lvl?`Floor ${n+1}`:'Next floor';
   $('conf').innerHTML=calm?'':Array.from({length:g.clear||g.fast?46:18},(_,i)=>`<i style="left:${(F()*100).toFixed(1)}%;background:${pick(['#ffcf5a','#ff6f86','#7fe0ff','#b48bff','#8ce08a','#fff3d0'],F())};width:${6+Math.floor(F()*3)*3}px;height:${6+Math.floor(F()*2)*3}px;animation-delay:${(d+F()*1.3).toFixed(2)}s;animation-duration:${(2.2+F()*1.8).toFixed(2)}s;--x:${((F()-.5)*160).toFixed(0)}px"></i>`).join('');
   w.style.animationDelay=(calm?0:.35)+'s';w.hidden=true;void w.offsetWidth;w.hidden=false;
   const sum=g.clear+g.fast,at0=cash-sum;$('wp').textContent=at0;const later=(f,t)=>setTimeout(()=>{if(s===mine&&!w.hidden)f()},calm?0:t*1000);
   if(g.clear)later(()=>AU.fx('coin'),d+.75);if(g.fast)later(()=>AU.fx('coin'),d+1.05);
   if(sum)for(let i=1;i<=10;i++)later(()=>{$('wp').textContent=Math.round(at0+sum*i/10);if(i%3===1)AU.fx('tick')},d+1.35+i*.06)}
-$('wn').onclick=()=>{const n=nextRoom(lvl);n<0?openMap():go(()=>start(n))};$('wr').onclick=()=>go(()=>start(lvl));$('ww').onclick=()=>go(menu);
+$('wn').onclick=()=>{if(trial){submit(trial.d);$('wn').textContent='Ready';$('wn').disabled=true;return}const n=nextRoom(lvl);n<0?openMap():go(()=>start(n))};$('wr').onclick=()=>go(()=>start(lvl));$('ww').onclick=()=>trial?backToEdit():go(menu);

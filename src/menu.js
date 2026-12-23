@@ -2,7 +2,7 @@
 const DIORAMA={par:0,map:[" ..#.  ","#..... "," .S...#",".......","#..... "," ..#.. ","   ..  "],foes:[['r','1,1 3,1 5,1 ~'],['b','0,3 1,2'],['q','6,3 5,3'],['p','1,5 2,5'],['k','3,6 4,6']]};
 const TOUR=[[4,3],[2,4],[3,2],[4,4],[2,3],[4,2],[3,4],[2,2]];
 let tour=0,nextLeap=0,trip=null,launch=0;
-function menu(){again.clear();dropCoach();if(mode==='game')keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop');wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());document.body.classList.add('menu');document.body.classList.remove('over');
+function menu(){again.clear();dropCoach();if(mode==='game')keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop');wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());muster(land);document.body.classList.add('menu');document.body.classList.remove('over');
   [lv,s]=load(DIORAMA);hist=[];acts=[];anim=armed=look=tip=null;sel=-1;parts=[];T=[];D={};gate=0;tour=0;dir=0;$('end').hidden=$('ask').hidden=$('win').hidden=true;say('');
   menuText();
   size();world();home();snap();nextLeap=performance.now()+2600}
@@ -46,7 +46,7 @@ function logo(){const W=156,H=88,c=canvas(W,H),g=c.getContext('2d'),key=(x,y)=>y
 
 // ---- The win screen: the knight takes a bow and the coins are counted out
 function party(){const r=ROOMS[lvl],mine=s,w=$('win'),g=gain||{clear:0,fast:0},best=won[lvl]<=r.par,cash=purse(),d=calm?0:.55,n=nextRoom(lvl);
-  const title=s.turn<=r.par?'Perfect!':'Floor cleared!';$('wt').innerHTML=[...title].map((c,i)=>`<i style="animation-delay:${(d+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',title);$('wk').src=picture('me',wear.hat);
+  const title=s.turn<=r.par?'Perfect!':'Floor cleared!';$('wt').innerHTML=[...title].map((c,i)=>`<i style="animation-delay:${(d+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',title);$('wk').src=picture('knight',wear.knight);
   const card=(on,neu,amt,txt,del)=>`<li class="${on?'on':'off'} ${neu?'neu':''}" style="animation-delay:${d+del}s"><i class="coin"></i>${neu||!on?`<b>+${amt}</b>`:''}<span>${txt}</span></li>`;
   $('wc').innerHTML=card(true,g.clear,CLEAR,'Cleared',.55)+card(best,g.fast,FAST,`${r.par} turns`,.85);
   $('wn').textContent=n<0?'Floors':n<lvl?`Floor ${n+1}`:'Next floor';

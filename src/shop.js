@@ -4,9 +4,7 @@ const coin='<i class="coin"></i>',shopOpen=()=>document.body.classList.contains(
 function openShop(k='knight'){tab=k;trying=use[tab];wear={...use};document.body.classList.add('shop');stock();size();home()}
 function closeShop(){document.body.classList.remove('shop');for(const k of EACH)if(wear[k]!==use[k])dress(k,use[k]);if(mode==='menu'){size();home()}menuText()}
 const PIC={};
-function picture(kind,id){const k=kind+id+(id==='dungeon'?land:'')+(kind==='hat'||kind==='me'?wear.knight:'');if(PIC[k])return PIC[k];if(kind==='knight')return PIC[k]=(h=>litUrl(h.ca,h.cm,h.w,h.h,[4,3,42,62]))(horseOf(id,'none').n[0]);
-  if(kind==='hat'||kind==='me')return PIC[k]=(h=>litUrl(h.ca,h.cm,h.w,h.h,kind==='hat'?[3,0,44,46]:[3,0,44,65]))(horseOf(wear.knight,id).n[0]);
-  if(kind==='foe')return PIC[k]=(h=>litUrl(h.ca,h.cm,h.w,h.h,[6,4,32,52]))(armyOf(id).s.q);
+function picture(kind,id){const k=kind+id+(id==='dungeon'?land:'');if(PIC[k])return PIC[k];if(kind==='knight')return PIC[k]=(h=>litUrl(h.ca,h.cm,h.w,h.h,[4,3,42,62]))(horseOf(id).n[0]);
   const W=108,H=84,b=new Buf(0,0,W,H),old=wear;wear={...wear,board:id};for(const[x,y]of[[0,0],[1,0],[0,1],[1,1]])tileArt(b,54+(x-y)*24,18+(x+y)*12,x,y,'.',x*7.7+y*31.3+2,x+y>0);wear=old;return PIC[k]=litUrl(b.ca,b.cm,W,H)}
 function stock(){const all=KINDS[tab],cash=purse(),k=all[trying],has=own[tab].includes(trying),on=use[tab]===trying;
   $('cash').textContent=cash;for(const t of EACH)$('t-'+t).setAttribute('aria-selected',t===tab);

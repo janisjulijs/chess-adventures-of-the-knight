@@ -2,7 +2,7 @@
 const DIORAMA={par:0,map:[" ..#.  ","#..... "," .S...#",".......","#..... "," ..#.. ","   ..  "],foes:[['r','1,1 3,1 5,1 ~'],['b','0,3 1,2'],['q','6,3 5,3'],['p','1,5 2,5'],['k','3,6 4,6']]};
 const TOUR=[[4,3],[2,4],[3,2],[4,4],[2,3],[4,2],[3,4],[2,2]];
 let tour=0,nextLeap=0,trip=null,launch=0;
-function menu(){dropCoach();if(mode==='game')keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop');wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());document.body.classList.add('menu');document.body.classList.remove('over');
+function menu(){again.clear();dropCoach();if(mode==='game')keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop');wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());document.body.classList.add('menu');document.body.classList.remove('over');
   [lv,s]=load(DIORAMA);hist=[];acts=[];anim=armed=look=tip=null;sel=-1;parts=[];T=[];D={};gate=0;tour=0;dir=0;$('end').hidden=$('ask').hidden=$('win').hidden=true;say('');
   menuText();
   size();world();home();snap();nextLeap=performance.now()+2600}
@@ -15,7 +15,7 @@ function go(fn){if(trip)return;if(calm){fn();return}trip={t:performance.now(),fn
 function travel(now){if(!trip)return;const e=now-trip.t;if(trip.fn){fx.wipe=Math.min(1,e/420);if(e>=470){const f=trip.fn;trip.fn=null;f();trip.t=performance.now();document.body.classList.remove('trip')}}else{fx.wipe=1-Math.min(1,Math.max(0,e-60)/560);if(e>640){fx.wipe=0;trip=null}}}
 function play(){const k=keep||{room:lastRoom(),acts:[]};keep=null;go(()=>start(ROOMS[k.room]?k.room:0,k.acts))}
 $('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
-$('learn').onclick=()=>{taught.clear();mem.set('taught',[]);keep=null;go(()=>start(0))};
+$('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
 $('msnd').onclick=()=>$('snd').click();
 // Android's back button: closes what is open, then goes to the menu, then leaves
 window.gameBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='game'){go(menu);return true}return false};

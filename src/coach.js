@@ -2,7 +2,11 @@
 // A step has holes to light (cells or HUD elements) and either waits for a tap on Next, a move, or a button press.
 const taught=new Set(mem.get('taught',[]));
 let coach=null,after=false,intro=0,veilA=0,nudge=0;
-const learn=id=>{taught.add(id);mem.set('taught',[...taught])};
+// A lesson counts as seen the moment it appears, so leaving halfway never brings it back.
+// The Tutorial button replays the basics once, without forgetting anything.
+const learn=id=>{again.delete(id);if(!taught.has(id)){taught.add(id);mem.set('taught',[...taught])}},again=new Set(),known=id=>taught.has(id)&&!again.has(id);
+for(const i in won)if(ROOMS[i]){const m=ROOMS[i].map.join(''),f=ROOMS[i].foes.map(q=>q[0]),L=[...'brnqk'].filter(t=>f.includes(t)); // floors already cleared need no lessons
+  if(+i===0)L.push('first');else L.push('enemies','take');for(const[c,ids]of[['H',['H','glass','now']],['K',['K','gates']],['c',['c']],['R',['R','stride']],['P',['P']],['T',['T']]])if(m.includes(c))L.push(...ids);if(/[<>v^]/.test(m))L.push('W');L.forEach(id=>taught.has(id)||learn(id))}
 const cells=ch=>{const o=[];for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++)if(ch.includes(tile(lv,x,y))&&!s.gone[x+','+y])o.push({c:[x,y],tall:{H:.95,K:.62,G:s.key?0:.6}[tile(lv,x,y)]||0});return o};
 const foes=t=>s.e.filter(f=>!f.dead&&(!t||f.t===t)),me=()=>({c:s.k,tall:1});
 const reach=f=>[{c:f.p,tall:1},...attacks(lv,s,f).filter(q=>!'#'.includes(tile(lv,...q))).map(c=>({c}))];
@@ -40,26 +44,26 @@ now:()=>[
 gates:()=>[{h:'Gates open',on:()=>cells('G')}],
 stride:()=>[{h:'Move like a rook',on:()=>[me(),...asHoles(safe())],move:safe,skip:()=>!safe().length}],
 take:()=>{const t=T.find(t=>!t.bad&&foeAt(s,...t.q));return[{h:'Take it',on:()=>[me(),{c:t.q,tall:1,sq:1}]}]}};
-function lessons(ids,then){ids=ids.filter(i=>!taught.has(i));if(!ids.length){then&&then();return}
-  coach={ids,then,i:-1,steps:ids.flatMap(i=>FOE[i]?[{h:FOE[i],on:()=>reach(foes(i)[0]),id:i}]:LESSON[i]().map(q=>({...q,id:i})))};step1()}
+function lessons(ids,then){ids=ids.filter(i=>!known(i));if(!ids.length){then&&then();return}
+  ids.forEach(learn);coach={ids,then,i:-1,steps:ids.flatMap(i=>FOE[i]?[{h:FOE[i],on:()=>reach(foes(i)[0]),id:i}]:LESSON[i]().map(q=>({...q,id:i})))};step1()}
 function step1(){const c=coach,p=c.steps[c.i];p&&p.end&&p.end();do c.i++;while(c.steps[c.i]&&c.steps[c.i].skip&&c.steps[c.i].skip());
   const q=c.steps[c.i];if(!q||s.over){stopCoach();return}
   c.turn=s.turn;c.t0=performance.now();c.ready=false;say('');const act=q.move||q.press;$('ch').textContent=q.h;$('cnext').hidden=!!act;
   $('cnext').textContent=c.i===c.steps.length-1?'OK':'Next';$('cdots').innerHTML=c.steps.length>1?c.steps.map((_,i)=>`<i class="${i<=c.i?'on':''}"></i>`).join(''):'';
   $('coach').hidden=false;$('veil').hidden=false;$('coach').classList.remove('in');void $('coach').offsetWidth;$('coach').classList.add('in');frameCells(q);AU.fx('tick');if(!act)$('cnext').focus({preventScroll:true})}
-function stopCoach(){if(!coach)return;const c=coach;coach=null;c.ids.forEach(learn);$('coach').hidden=true;if(c.then)c.then()}
+function stopCoach(){if(!coach)return;const c=coach;coach=null;$('coach').hidden=true;if(c.then)c.then()}
 function dropCoach(){coach=null;$('coach').hidden=true;$('veil').hidden=true;veilA=0;dimHud(null)}
 function frameCells(q){const h=q.on().filter(o=>o.c);if(!h.length)return;const[a,b]=mid(),z=Math.exp(cam.tz),P=h.map(o=>at(...o.c)),off=P.some(([x,y])=>Math.abs(x-cam.tx)*z>vw/2-20||(y-cam.ty)*z+b<topI||(y-cam.ty)*z+b>vh-botT);
   if(off){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);[cam.tx,cam.ty]=hold((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,z)}}
 const toScreen=(x,y)=>{const[a,b]=mid(),z=Z();return[(x-cam.x)*z+a,(y-cam.y)*z+b]};
 // Runs when a turn has fully played out
 function afterTurn(){if(s.over||coach)return;const q=[];
-  if(s.glass&&!taught.has('glass'))q.push('glass');
-  else if(s.glass&&lvl===2&&!taught.has('now')){const r=solve(lv,s,8000);if(r&&r.first==='wait')q.push('now')}
+  if(s.glass&&!known('glass'))q.push('glass');
+  else if(s.glass&&lvl===2&&!known('now')){const r=solve(lv,s,8000);if(r&&r.first==='wait')q.push('now')}
   if(s.key&&has('G'))q.push('gates');if(s.form==='r')q.push('stride');
-  if(!q.some(i=>!taught.has(i))&&lvl>0&&taught.has('enemies')&&T.some(t=>!t.bad&&foeAt(s,...t.q)))q.push('take');
+  if(!q.some(i=>!known(i))&&lvl>0&&known('enemies')&&T.some(t=>!t.bad&&foeAt(s,...t.q)))q.push('take');
   lessons(q)}
-function welcome(){const q=[];if(lvl===0)q.push('first');else{if(!taught.has('enemies')&&lvl===1)q.push('enemies');
+function welcome(){const q=[];if(lvl===0)q.push('first');else{if(!known('enemies')&&lvl===1)q.push('enemies');
     for(const t of'brnqk')if(foes(t).length)q.push(t);for(const c of'KHcRPT')if(has(c))q.push(c);if('<>v^'.split('').some(has))q.push('W')}
   lessons(q)}
 function box(h){if(h.el){const e=$(h.el);if(!e||e.hidden)return null;const r=e.getBoundingClientRect();return[r.left-8,r.top-8,r.right+8,r.bottom+8]}

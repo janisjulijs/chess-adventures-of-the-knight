@@ -1,0 +1,10 @@
+<style>@media(display-mode:standalone){html,body{height:100vh}}
+#add{position:absolute;left:0;right:0;bottom:100%;margin:0 auto 14px;width:max-content;display:flex;align-items:center;gap:8px;padding:6px 14px 9px;font-size:20px}#add svg{width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:1.4}#add[hidden]{display:none}</style>
+<script>{ // Home Screen: works offline, and offers itself for installing
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,home=matchMedia('(display-mode:standalone)').matches||navigator.standalone,nav=document.getElementById('mbtn');
+const b=document.createElement('button');b.id='add';b.className='slab';b.hidden=true;b.innerHTML='<svg viewBox="0 0 16 16"><path d="M8 10V1.5M5 4.2L8 1.4l3 2.8M5 6.5H3v8h10v-8h-2"/></svg><span>Add to Home Screen</span>';nav.append(b);
+let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});addEventListener('appinstalled',()=>b.hidden=true);
+if(ios&&!home)b.hidden=false;b.onclick=()=>{if(ask){ask.prompt();ask=null}b.hidden=true}
+}</script></body></html>

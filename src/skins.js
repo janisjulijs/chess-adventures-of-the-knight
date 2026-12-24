@@ -240,6 +240,8 @@ function ambient(now){if(calm)return;const id=wear.board==='dungeon'?['crypt','f
   if(id==='confetti'){if(c(.16))mote({x:X(),y:0,b:.4,a:(F()-.5)*.2,l:280,sw:.8,e:0,w:2,c:pick(['#ff5f7a','#ffd257','#5fd3f0','#8ce08a'],F())});if(c(.04))glint('#fff3c0')}
   if(id==='honey'){if(c(.1))mote({x:X(),y:Y(),b:-.08,l:170,sw:.2,c:'#ffd873'});if(c(.03))mote({x:X(),y:Y(),a:(F()-.5)*1.1,b:(F()-.5)*.3,l:180,sw:1.3,e:0,w:2,c:pick(['#ffd22e','#3a2410'],F())});if(c(.05))glint('#fff3c0')}
   if(id==='neon'){if(c(.2)){const[a,b]=anyTile();mote({x:a,y:b,b:-.55-F()*.4,l:70,c:F()>.5?'#45f0ff':'#ff4fd0',w:F()>.7?3:2})}if(c(.03))glint('#b8fbff')}
+  if(id==='corona'){if(c(.14))glint(pick(['#ffe27a','#ffffff'],F()));if(c(.12))mote({x:X(),y:Y(),b:-.12,l:170,sw:.2,c:'#ffcf6a'})}
+  if(id==='disco'){if(c(.5)){const t=now/900,k=Math.floor(F()*5),r=30+F()*90;mote({x:Ww/2+Math.cos(t+k*1.257)*r*1.6,y:Wh/2+Math.sin(t+k*1.257)*r*.8,l:26,w:F()>.6?3:2,c:pick(['#4fe8ff','#b48bff','#5affb0','#ffe27a'],k/5)})}if(c(.1))glint('#ffffff')}
   if(id==='molten'){if(c(.38)){const[a,b]=anyTile();mote({x:a,y:b,a:(F()-.5)*.4,b:-.5-F()*.8,l:80+F()*70,sw:.4,c:pick(['#ffd257','#ff8a2a','#ff5020'],F()),w:F()>.85?2:1})}if(c(.07))mote({x:X(),y:0,b:.28,l:230,sw:.3,e:0,c:'#7a6a6c'})}}
 function comet(){const x=F()*Ww*.7,y=F()*Wh*.3;for(let i=0;i<14;i++)mote({x:x-i*3.2,y:y-i*1.5,a:3.4,b:1.6,l:46-i*2,w:i<2?3:i<6?2:1,c:i<3?'#ffffff':'#a9c0ff'})}
 function glint(c){const[x,y]=anyTile();mote({x,y,l:22,star:1,c})}
@@ -267,6 +269,10 @@ function aura(X,Y,now,jumping){const k=HORSES[wear.knight],c=p=>F()<p,sd=dir>0?1
   if(k.fx==='wisp2'&&c(jumping?.7:.1))mote({x:X-9+F()*18,y:Y-8,b:-.3,l:46,sw:.4,c:'#7dff8a'});
   if(k.fx==='cosmos'){if(c(jumping?.9:.16))mote({...mane(),a:sd*.1,b:-.12,l:46,sw:.25,c:pick(['#7ff0ff','#ff9ae0','#ffffff'],F()),w:F()>.7?2:1});if(c(.03))mote({x:X-9+F()*18,y:Y-6-F()*36,l:22,star:1,c:'#ffffff'})}
   if(k.fx==='toxic'&&c(jumping?.9:.22))mote({x:X-9+F()*18,y:Y-6-F()*20,b:jumping?.3:-.25,l:34,sw:.2,...(F()>.6?{ringy:1}:{w:2}),c:pick(['#a6f03c','#eaff7a'],F())});
+  if(k.fx==='feather2'&&c(jumping?.8:.05))mote({...mane(),a:-sd*.25,b:.2,l:80,sw:.9,e:0,w:F()>.5?3:2,c:pick(['#ffffff','#dce9ff','#8fc4ff'],F())});
+  if(k.fx==='blue'&&c(jumping?.95:.5))mote({...mane(),a:sd*F()*.3,b:-.4-F()*.6,l:18+F()*20,c:pick(['#ffffff','#7fd8ff','#2f6fff'],F()),w:F()>.5?2:1});
+  if(k.fx==='smoke2'&&c(jumping?.95:.04))mote({x:X-10+F()*20,y:Y-F()*20,b:-.15,l:34,sw:.3,e:0,w:3,c:pick(['#5a6078','#8a90a8'],F())});
+  if(k.fx==='petal2'&&c(jumping?.7:.05))mote({...mane(),a:sd*.2,b:.22,l:70,sw:.6,e:0,w:2,c:pick(k.dust,F())});
   if(k.fx==='petal'&&c(jumping?.9:.12))mote({...mane(),a:sd*.2,b:.22,l:70,sw:.6,e:0,w:2,c:pick(['#ffb3cf','#ffd6e4','#f083ae'],F())});
   if(k.fx==='steam'&&(jumping?c(.6):c(.09)))mote({x:X-sd*13,y:Y-26,a:-sd*.3,b:-.3,l:26,sw:.2,e:0,w:2,c:'#d8d4ce'});
   if(k.fx==='rainbow'&&c(jumping?1:.12))mote({...mane(),b:jumping?.05:-.2,l:38,sw:.15,w:2,c:pick(['#ff7d9c','#ffb45e','#ffe66b','#7fe08a','#6cc4f5','#b48bff'],F())})}

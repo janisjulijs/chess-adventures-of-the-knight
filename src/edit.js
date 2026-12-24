@@ -140,7 +140,7 @@ function tryOut(d){const m=missing(d);if(m){say(m,2200);AU.fx('tick');return}go(
 $('eplay').onclick=()=>{unpick();tryOut(draft)};$('enm').onclick=()=>$('eset').click();
 $('esub').onclick=()=>{if(!proven(draft)){say('Finish it first',2000);AU.fx('tick');return}submit(draft);panel()};
 // The server comes later. Until then a finished level is only marked as ready to send.
-function submit(d){d.ready=d.proof.sig;store();say('Saved. Online levels open later',3200);AU.fx('item')}
+function submit(d){d.ready=d.proof.sig;store();say('Saved. Goes up when Custom Floors opens',3200);AU.fx('item')}
 // What a server will receive
 const parcel=d=>({v:1,name:d.name,land:d.land,w:d.w,h:d.h,...defOf(d),turns:d.proof.turns,moves:d.proof.moves});
 function finished(){const d=trial.d,sig=JSON.stringify({map:trial.def.map,foes:trial.def.foes});if(sig!==sigOf(d)||!proves(trial.def,acts))return;if(!proven(d)||s.turn<d.proof.turns){d.proof={sig,turns:s.turn,moves:clone(acts)};store()}}
@@ -153,8 +153,8 @@ function openMine(){$('mlist').innerHTML=`<button data-new="1"><b class="plus">+
 $('mlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;AU.fx('tick');if(b.dataset.new){sheet(null);return}const d=mine.find(q=>q.id===b.dataset.id);$('mine').close();go(()=>edit(d))};
 $('mmine').onclick=openMine;
 let form=null;
-function sheet(d){let n=mine.length+1;while(mine.some(q=>q.name===`Level ${n}`))n++;form=d?{d,name:d.name,w:d.w,h:d.h,land:d.land}:{d:null,name:`Level ${n}`,w:SIZE0,h:SIZE0,land:0};
-  $('ftitle').textContent=d?'Setup':'New level';$('fname').value=form.name;$('fgo').textContent=d?'Done':'Create';$('fdel').hidden=$('fcopy').hidden=!d;$('fdel').textContent='Delete';
+function sheet(d){let n=mine.length+1;while(mine.some(q=>q.name===`My floor ${n}`))n++;form=d?{d,name:d.name,w:d.w,h:d.h,land:d.land}:{d:null,name:`My floor ${n}`,w:SIZE0,h:SIZE0,land:0};
+  $('ftitle').textContent=d?'Setup':'New floor';$('fname').value=form.name;$('fgo').textContent=d?'Done':'Create';$('fdel').hidden=$('fcopy').hidden=!d;$('fdel').textContent='Delete';
   $('flook').innerHTML=LANDS.map((l,i)=>`<button type="button" data-l="${i}"><i style="background:linear-gradient(135deg,${l.lite} 50%,${l.dark} 50%)"></i>${l.name}</button>`).join('');fill();$('sheet').showModal();$('fgo').focus()}
 function fill(){for(const k of['w','h']){$('f'+k).textContent=form[k];$('f'+k+'0').disabled=form[k]<=SIDE[0];$('f'+k+'1').disabled=form[k]>=SIDE[1]}for(const b of $('flook').children)b.setAttribute('aria-pressed',+b.dataset.l===form.land)}
 for(const k of['w','h'])for(const v of[0,1])$('f'+k+v).onclick=()=>{form[k]=cl(form[k]+(v?1:-1),...SIDE);fill();AU.fx('tick')};

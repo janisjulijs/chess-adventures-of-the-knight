@@ -2,11 +2,11 @@
 const DIORAMA={par:0,map:[" ..#.  ","#..... "," .S...#",".......","#..... "," ..#.. ","   ..  "],foes:[['r','1,1 3,1 5,1 ~'],['b','0,3 1,2'],['q','6,3 5,3'],['p','1,5 2,5'],['k','3,6 4,6']]};
 const TOUR=[[4,3],[2,4],[3,2],[4,4],[2,3],[4,2],[3,4],[2,2]];
 let tour=0,nextLeap=0,trip=null,launch=0;
-function menu(){again.clear();dropCoach();if(mode==='game'&&!trial)keep=s.over?null:{room:lvl,acts:[...acts]};document.body.classList.remove('shop','edit','trial');trial=draft=null;wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());muster(land);document.body.classList.add('menu');document.body.classList.remove('over');
+function menu(){again.clear();dropCoach();if(mode==='game'&&!trial)keep=s.over?null:{room:lvl,acts:[...acts],aided};document.body.classList.remove('shop','edit','trial');trial=draft=null;wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());muster(land);document.body.classList.add('menu');document.body.classList.remove('over');
   [lv,s]=load(DIORAMA);hist=[];acts=[];anim=armed=look=tip=null;sel=-1;parts=[];T=[];D={};gate=0;tour=0;dir=0;$('end').hidden=$('ask').hidden=$('win').hidden=true;say('');
   menuText();
-  size();world();home();snap();nextLeap=performance.now()+2600}
-function menuText(){}
+  size();world();home();snap();nextLeap=performance.now()+2600;award(launch?4300:900)}
+function menuText(){$('mfeats').classList.toggle('new',stat.fresh>0)}
 let keep=null;
 function menuTick(now){if(KN.fr&&!calm)KN.n=KN.fr[Math.floor(now/KN.pace)%KN.fr.length];if(mode!=='menu'||anim||now<nextLeap||calm)return;nextLeap=now+1900;const p=s;s=copy(s);s.turn++;s.took=s.via=null;s.k=TOUR[tour++%8];const d=(s.k[0]-p.k[0])-(s.k[1]-p.k[1]);if(d)dir=d>0?0:1;
   for(const f of s.e){f.i=(f.i+1)%f.path.length;f.p=f.path[f.i]}anim={p,t:now,hop:380,wait:false};if(shopOpen())home()}
@@ -14,7 +14,7 @@ function menuTick(now){if(KN.fr&&!calm)KN.n=KN.fr[Math.floor(now/KN.pace)%KN.fr.
 function go(fn){if(trip)return;if(calm){fn();return}trip={t:performance.now(),fn};document.body.classList.add('trip');AU.fx('tick')}
 function travel(now){if(!trip)return;const e=now-trip.t;if(trip.fn){fx.wipe=Math.min(1,e/420);if(e>=470){const f=trip.fn;trip.fn=null;f();trip.t=performance.now();document.body.classList.remove('trip')}}else{fx.wipe=1-Math.min(1,Math.max(0,e-60)/560);if(e>640){fx.wipe=0;trip=null}}}
 const backToEdit=()=>go(()=>edit(trial.d,true));
-function play(){const k=keep||{room:lastRoom(),acts:[]};keep=null;go(()=>start(ROOMS[k.room]?k.room:0,k.acts))}
+function play(){const k=keep||{room:lastRoom(),acts:[]};keep=null;go(()=>{start(ROOMS[k.room]?k.room:0,k.acts);aided=!!k.aided})}
 $('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>trial?backToEdit():go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
 $('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
 $('msnd').onclick=()=>$('snd').click();

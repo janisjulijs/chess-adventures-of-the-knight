@@ -5,7 +5,7 @@ read = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
 js = lambda n: read(f'src/{n}.js').rstrip()
 game = read('src/game.js')
 i = game.index('let before=0,')
-game = game[:i] + '\n'.join(js(n) for n in ('skins', 'coach', 'menu', 'shop', 'edit')) + '\n' + game[i:]
+game = game[:i] + '\n'.join(js(n) for n in ('skins', 'coach', 'menu', 'shop', 'edit', 'feats')) + '\n' + game[i:]
 code = '\n'.join([js(n) for n in ('engine', 'rooms', 'shaders', 'sprites', 'audio')] + [game.rstrip()])
 page = read('src/ui.html').replace('/*CODE*/', code)
 fonts = ''.join('@font-face{font-family:"Nunito Sans";font-weight:%d;src:url(data:font/woff2;base64,%s) format("woff2")}\n' % (

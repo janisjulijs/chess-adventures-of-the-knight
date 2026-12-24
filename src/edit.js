@@ -1,7 +1,7 @@
 // ---- Level editor. A draft is {id,name,w,h,land,map,foes,proof}; drafts live on the device.
 // proof is the list of moves that finished exactly this board, so whoever receives a level can replay it.
 const SIDE=[3,12],SIZE0=7,MOST=14;
-let mine=mem.get('mine',[]),draft=null,trial=null,past=[],tool={kind:'tile',c:'.'},pickd=-1,ecur=null,stroke=null,eicons='';
+let mine=mem.get('mine',[]),draft=null,trial=null,past=[],tool={kind:'tile',c:'.'},ecur=null,stroke=null,eicons='';
 if(!Array.isArray(mine))mine=[];
 const FAM=['.',' ','#','S','E','c','K','G','H','R','Q','P','>v<^','T','Bb','I','M','L','uU'],LABEL={'.':'Floor',' ':'Gap','#':'Wall',S:'Start',E:'Exit',c:'Cracked',K:'Key',G:'Gate',H:'Hourglass',R:'Rook shrine',Q:'Queen shrine',P:'Portal','>v<^':'Wind',T:'Lever',Bb:'Bridge',I:'Ice',M:'Drum',L:'Sun plate',uU:'Block'};
 const FOES={p:'Pawn',r:'Rook',b:'Bishop',n:'Rider',q:'Queen',k:'King'};
@@ -32,37 +32,71 @@ function resize(d,w,h){const k=seek(d,'S')[0],e=seek(d,'E')[0],m=[],corner=e&&e[
   if(e&&!seek(d,'E').length){let q=[Math.min(e[0],w-1),Math.min(e[1],h-1)];if(cell(d,...q)==='S')q=q[0]?[q[0]-1,q[1]]:[q[0]+1,q[1]];put1(d,...q,'E')}tidy(d)}
 function fresh(name,w,h,land){const m=[];for(let y=0;y<h;y++)m.push('.'.repeat(w));const d={id:Date.now().toString(36)+Math.floor(F()*1e4).toString(36),name,w,h,land,map:m,foes:[]};put1(d,0,0,'S');put1(d,w-1,h-1,'E');return d}
 
-// ---- Editing screen
-function edit(d,again){dropCoach();draft=d;trial=null;if(!again){past=[];tool={kind:'tile',c:'.'}}pickd=-1;ecur=stroke=null;mode='edit';lvl=-1;land=d.land;muster(land);hist=[];acts=[];anim=armed=look=tip=zap=null;sel=-1;parts=[];T=[];D={};dir=0;gate=0;
-  document.body.classList.remove('menu','shop','over','trial');document.body.classList.add('edit');$('win').hidden=$('end').hidden=$('ask').hidden=true;say('');AU.hush(false);[lv,s]=load(defOf(d));palette();panel();size();world();home();snap()}
+// ---- Editing screen. Two rules: things can be picked up and moved, ground is painted.
+const GROUPS={Ground:['.',' ','#','c','I'],Items:['E','K','G','H','R','Q'],Tricks:['P','>v<^','T','Bb','uU','M','L'],Enemies:['p','r','b','n','q','k']};
+const TIP={'.':'Plain floor',' ':'Cut holes in the board','#':'Blocks the way',c:'Breaks after one step',I:'You slide across it',E:'The way out',K:'Opens every gate',G:'Shut until you have the key',H:'Lets you skip a turn',R:'Move like a rook, once',Q:'Move like a queen, once',P:'Place two and jump between them','>v<^':'Pushes you one square',T:'Flips every bridge',Bb:'The lever opens and shuts it',uU:'Goes up and down every turn',M:'Bounces you the same leap again',L:'Burns enemies in straight lines',
+ fp:'Takes on the diagonal ahead',fr:'Takes in straight lines',fb:'Takes on the diagonals',fn:'Moves like you do',fq:'Hunts you down',fk:'Catch it to win'};
+const PAINT='. #cI',thingy=c=>!PAINT.includes(c);
+let group='Ground',future=[],chosen=null,routing=false,carry=null,think=null;
+const snapOf=d=>clone({w:d.w,h:d.h,map:d.map,foes:d.foes}),sameSnap=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const foeIdx=(d,c)=>d.foes.findIndex(f=>same(f.p[0],c));
+const picked=()=>chosen&&chosen.foe>=0?draft.foes[chosen.foe]:null;
+function edit(d,again){dropCoach();draft=d;trial=null;if(!again){past=[];future=[];group='Ground';tool={kind:'tile',c:' '}}chosen=null;routing=false;carry=ecur=stroke=null;mode='edit';lvl=-1;land=d.land;muster(land);hist=[];acts=[];anim=armed=look=tip=zap=null;sel=-1;parts=[];T=[];D={};dir=0;gate=0;
+  document.body.classList.remove('menu','shop','over','trial');document.body.classList.add('edit');$('win').hidden=$('end').hidden=$('ask').hidden=true;say('');AU.hush(false);[lv,s]=load(defOf(d));palette();panel();size();world();home();snap();ponder()}
 function redraw(whole){[lv,s]=load(defOf(draft));if(whole){world();home()}else{things();bkey=''}skey='';panel()}
-function keepPast(o){past.push(o);if(past.length>80)past.shift()}
-function change(f,whole){const o=clone({w:draft.w,h:draft.h,map:draft.map,foes:draft.foes});if(f(draft)===false)return false;if(!stroke)keepPast(o);else if(!stroke.old)stroke.old=o;draft.edited=Date.now();store();redraw(whole);return true}
-function unedit(){if(!past.length)return;const o=past.pop(),whole=o.w!==draft.w||o.h!==draft.h;Object.assign(draft,clone(o));pickd=-1;store();redraw(whole);AU.fx('tick')}
+function keepPast(o){if(sameSnap(o,snapOf(draft)))return false;past.push(o);if(past.length>80)past.shift();future=[];draft.edited=Date.now();store();ponder();panel();return true}
+function change(f,whole){const o=snapOf(draft);if(f(draft)===false)return false;if(!stroke)keepPast(o);redraw(whole);return true}
+function swap(from,to){if(!from.length)return;to.push(snapOf(draft));const o=from.pop(),whole=o.w!==draft.w||o.h!==draft.h;Object.assign(draft,o);chosen=null;routing=false;draft.edited=Date.now();store();redraw(whole);ponder();AU.fx('tick')}
+const unedit=()=>swap(past,future),reedit=()=>swap(future,past);
+function unpick(){const was=!!chosen||routing;chosen=null;routing=false;skey='';panel();return was}
 const cellAt=(X,Y)=>{const[a,b]=toWorld(X,Y),p=(a-ox)/24,q=(b-oy)/12,x=Math.round((p+q)/2),y=Math.round((q-p)/2);return x>=0&&y>=0&&x<draft.w&&y<draft.h?[x,y]:null};
-function editTap(X,Y){const c=cellAt(X,Y);if(!c){if(pickd>=0){pickd=-1;skey='';panel()}return}useTool(c)}
+const isThing=(d,c)=>foeIdx(d,c)>=0||thingy(cell(d,...c));
+// The thing under a finger: its square first, then the body of a piece that stands taller than its square
+function grabAt(X,Y){const c=cellAt(X,Y);if(c&&isThing(draft,c))return c;if(tool.kind==='tile'&&PAINT.includes(tool.c)&&c)return null;const[wx,wy]=toWorld(X,Y);let best=null;
+  for(const q of[...draft.foes.map(f=>f.p[0]),...seek(draft,'S')]){const[a,b]=at(...q);if(Math.abs(wx-a)<11&&wy<b&&wy>b-40&&(!best||q[0]+q[1]>best[0]+best[1]))best=q}return best}
+// A new enemy walks at once: the longest clear line it can find, or one leap for a rider
+function autoRoute(d,f){f.p.length=1;f.loop=false;if(f.t==='q')return;const[x,y]=f.p[0],free=q=>'.cI'.includes(cell(d,...q))&&foeIdx(d,q)<0;let best=[];
+  for(const[a,b]of f.t==='n'?L8:f.t==='b'?DIA:ORT){const r=[],k='rb'.includes(f.t)?2:1;let e=f.p[0];for(let i=1;i<=(k===2||f.t==='n'?1:2);i++){const q=[x+a*k*i,y+b*k*i];if(!walks(d,f.t,e,q)||!free(q))break;r.push(q);e=q}
+    if(!r.length&&k===2){const q=[x+a,y+b];if(walks(d,f.t,[x,y],q)&&free(q))r.push(q)}const len=r.length?Math.max(...r.map(q=>Math.hypot(q[0]-x,q[1]-y))):0;if(r.length&&(!best.length||len>best.len+.1)){best=r;best.len=len}}
+  f.p.push(...best.map(q=>[...q]))}
+function putFoe(d,c,t,shape){const g=cell(d,...c);if(g==='#'||g==='G'||g==='S'||foeIdx(d,c)>=0)return false;if(g===' '||shut(g))put1(d,...c,'.');if(t==='k')d.foes=d.foes.filter(q=>q.t!=='k');if(d.foes.length>=MOST){say(`${MOST} enemies at most`,1800);return false}
+  const f={t,p:[[...c]],loop:false};if(shape){f.p=shape.p.map(q=>[q[0]-shape.p[0][0]+c[0],q[1]-shape.p[0][1]+c[1]]);f.loop=shape.loop}d.foes.push(f);tidy(d);if(!shape||shape.p.length>1&&f.p.length<2)autoRoute(d,f);return true}
+function putTile(d,c,t){if(isThing(d,c)&&foeIdx(d,c)<0&&cell(d,...c)!==t)return false;return foeIdx(d,c)>=0&&'S#G'.includes(t)?false:lay1(d,...c,t)}
+const choose=c=>{const i=foeIdx(draft,c);chosen=i>=0?{foe:i,at:c}:isThing(draft,c)?{foe:-1,at:c}:null;routing=false;skey='';panel()};
+function editTap(X,Y){const g=routing?null:grabAt(X,Y),c=g||cellAt(X,Y);if(!c){unpick();return}useTool(c)}
 function useTool(c){
-  if(tool.kind==='tile'){let t=tool.c;const old=cell(draft,...c),f=famOf(t);if(f.length>1&&f.includes(old)&&(old===t)){t=f[(f.indexOf(old)+1)%f.length];turnd[f]=f.indexOf(t);tool.c=t;palette()}   // tap again to turn it
-    if(change(d=>lay1(d,...c,t)))AU.fx('tick');return}
-  const at0=draft.foes.findIndex(f=>same(f.p[0],c)),f=draft.foes[pickd];
-  if(f){const end=f.p[f.p.length-1];
-    if(f.p.length>2&&!f.loop&&same(c,f.p[0])&&walks(draft,f.t,end,c)){change(d=>{d.foes[pickd].loop=true});pickd=-1;skey='';panel();AU.fx('item');return}
-    if(!f.loop&&at0<0&&f.p.length<MOST&&walks(draft,f.t,end,c)){change(d=>{d.foes[pickd].p.push(c)});AU.fx('tick');return}
-    if(at0===pickd){pickd=-1;skey='';panel();return}}
-  if(at0>=0){pickd=at0;skey='';panel();AU.fx('tick');return}
-  if(f){pickd=-1;skey='';panel();return}
-  if(shut(cell(draft,...c))){say(cell(draft,...c)==='S'?'The knight starts here':'No room here',1500);return}
-  if(draft.foes.length>=MOST&&tool.c!=='k'){say(`${MOST} enemies at most`,1800);return}
-  change(d=>{if(tool.c==='k')d.foes=d.foes.filter(q=>q.t!=='k');d.foes.push({t:tool.c,p:[c]})});pickd=tool.c==='q'?-1:draft.foes.length-1;skey='';panel();AU.fx('land')}
-// Drag with one finger paints tiles; two fingers move and zoom the board
-function editDrag(X,Y){if(tool.kind!=='tile'||'SEK'.includes(tool.c))return false;if(!ges.paint){if(Math.hypot(X-ges.sx,Y-ges.sy)<8)return true;ges.paint=true;stroke={old:null,X:ges.sx,Y:ges.sy}}
-  const n=Math.max(1,Math.ceil(Math.hypot(X-stroke.X,Y-stroke.Y)/10));for(let i=0;i<=n;i++){const c=cellAt(stroke.X+(X-stroke.X)*i/n,stroke.Y+(Y-stroke.Y)*i/n);if(c&&cell(draft,...c)!=='S'&&change(d=>lay1(d,...c,tool.c)))AU.fx('tick')}stroke.X=X;stroke.Y=Y;return true}
-function editEnd(cancel){if(!stroke)return;const o=stroke.old;stroke=null;if(o){if(cancel){Object.assign(draft,o);store();redraw()}else keepPast(o)}panel()}
-// Drawn on the board: empty cells, every enemy's route, and where the chosen enemy can walk next
-function editMarks(L,trail){const E=stamp('cellgap',48,24,24,12,b=>{for(let i=2;i<22;i++){const w=half(i)-4;if(i%6<4){b.rect('#b9a4e6',glow(.75),-w,i-12,3,1);b.rect('#b9a4e6',glow(.75),w-3,i-12,3,1)}}});
+  if(routing){routeTo(c);return}
+  if(isThing(draft,c)){if(chosen&&same(chosen.at,c)){unpick();return}choose(c);AU.fx('tick');return}   // tap a thing: choose it
+  if(tool.kind==='foe'){if(change(d=>putFoe(d,c,tool.c))){choose(c);AU.fx('land')}else say('No room here',1500);return}
+  if(PAINT.includes(tool.c)){const t=cell(draft,...c)===tool.c?'.':tool.c;chosen=null;if(change(d=>lay1(d,...c,t)))AU.fx('tick');return}   // tap again: back to floor
+  if(change(d=>putTile(d,c,tool.c))){choose(c);AU.fx('land')}}
+function routeTo(c){const f=picked();if(!f){unpick();return}const end=f.p[f.p.length-1],n=f.p.length;
+  if(n>2&&same(c,f.p[0])&&walks(draft,f.t,end,c)){change(()=>{f.loop=true});AU.fx('item');unpick();return}
+  if(n>1&&same(c,end)){change(()=>{f.p.pop()});AU.fx('tick');return}
+  if(n<MOST&&!f.loop&&walks(draft,f.t,end,c)&&foeIdx(draft,c)<0){change(()=>{f.p.push(c)});AU.fx('tick');return}
+  unpick()}
+// Carrying a thing: it snaps from square to square under the finger, and off the board means gone
+function lift(kind,t,shape,from){const old=snapOf(draft),base=clone(old);if(from){if(kind==='foe')base.foes.splice(foeIdx(draft,from),1);else put1(base,...from,'.')}carry={kind,t,shape,old,base,last:from?from+'':'',fixed:t==='S'&&kind==='tile'};chosen=null;routing=false}
+function carryTo(X,Y){const c=cellAt(X,Y),k=c?c+'':'';if(k===carry.last)return;if(!c){if(carry.fixed)return;carry.last=k;Object.assign(draft,clone(carry.base));ecur=null;redraw();return}
+  const d=clone(carry.base);if(carry.kind==='foe'?!putFoe(d,c,carry.t,carry.shape):!putTile(d,c,carry.t))return;carry.last=k;Object.assign(draft,d);ecur=c;redraw();AU.fx('tick')}
+function drop(cancel){const o=carry;carry=null;ecur=null;if(cancel)Object.assign(draft,o.old);redraw();if(!cancel){keepPast(o.old);if(o.last)choose(o.last.split(',').map(Number))}$('eghost').hidden=true;AU.fx(o.last?'land':'fall')}
+// One finger: move a thing, draw a route, or paint. Two fingers always move and zoom the board.
+function editDrag(X,Y){if(carry){carryTo(X,Y);return true}
+  if(!ges.paint){if(Math.hypot(X-ges.sx,Y-ges.sy)<8)return true;
+    if(routing){ges.paint=true;stroke={old:snapOf(draft),X:ges.sx,Y:ges.sy,route:true}}
+    else{const g=grabAt(ges.sx,ges.sy);if(g){const i=foeIdx(draft,g);ges.paint=true;i>=0?lift('foe',draft.foes[i].t,clone(draft.foes[i]),g):lift('tile',cell(draft,...g),null,g);carryTo(X,Y);return true}
+      if(tool.kind!=='tile'||!PAINT.includes(tool.c))return false;const c=cellAt(ges.sx,ges.sy);if(!c)return false;ges.paint=true;chosen=null;stroke={old:snapOf(draft),X:ges.sx,Y:ges.sy,t:cell(draft,...c)===tool.c?'.':tool.c}}}
+  const n=Math.max(1,Math.ceil(Math.hypot(X-stroke.X,Y-stroke.Y)/10));for(let i=0;i<=n;i++){const c=cellAt(stroke.X+(X-stroke.X)*i/n,stroke.Y+(Y-stroke.Y)*i/n);if(!c)continue;
+    if(stroke.route){const f=picked(),e=f&&f.p[f.p.length-1];if(f&&!f.loop&&f.p.length<MOST&&!same(e,c)&&foeIdx(draft,c)<0&&!f.p.some(q=>same(q,c))&&walks(draft,f.t,e,c)){change(()=>{f.p.push(c)});AU.fx('tick')}}
+    else if(!'SE'.includes(cell(draft,...c))&&change(d=>lay1(d,...c,stroke.t)))AU.fx('tick')}stroke.X=X;stroke.Y=Y;return true}
+function editEnd(cancel){if(carry){drop(cancel);return}if(!stroke)return;const o=stroke.old;stroke=null;if(cancel){Object.assign(draft,o);redraw()}else keepPast(o)}
+// Drawn on the board: empty squares, routes, and what the chosen enemy attacks or where it may walk next
+function editMarks(L,trail){const E=stamp('cellgap',48,24,24,12,b=>{for(let i=2;i<22;i++){const w=half(i)-4;if(i%6<4){b.rect('#b9a4e6',glow(.75),-w,i-12,3,1);b.rect('#b9a4e6',glow(.75),w-3,i-12,3,1)}}}),me=picked();
   for(let y=0;y<draft.h;y++)for(let x=0;x<draft.w;x++)if(cell(draft,x,y)===' ')lay(L,E,...at(x,y));
-  draft.foes.forEach((f,i)=>{if(pickd>=0&&i!==pickd)return;for(let j=1;j<f.p.length;j++)trail(f.p[j-1],f.p[j],true);if(f.loop)trail(f.p[f.p.length-1],f.p[0],true)});
-  const f=draft.foes[pickd];if(f){ring(L,...at(...f.p[0]),'#ffffff',glow(1),0,3);if(!f.loop&&f.p.length<MOST){const e=f.p[f.p.length-1];for(let y=0;y<draft.h;y++)for(let x=0;x<draft.w;x++)if(walks(draft,f.t,e,[x,y])&&(!draft.foes.some(q=>same(q.p[0],[x,y]))||f.p.length>2&&same(f.p[0],[x,y])))mark(L,{q:[x,y]})}}
+  if(me&&!routing&&!carry){const f=s.e[chosen.foe],red=stamp('edred',48,24,24,12,b=>{b.al=140;dia(b,0,0,'#e8304f',UP,2);b.al=255;ring(b,0,0,'#ff5a70',glow(.8),2,2)});if(f)for(const q of attacks(lv,s,f))lay(L,red,...at(...q))}
+  if(!carry||carry.kind==='foe')draft.foes.forEach(f=>{if(me&&f!==me)return;for(let j=1;j<f.p.length;j++)trail(f.p[j-1],f.p[j],true);if(f.loop)trail(f.p[f.p.length-1],f.p[0],true)});
+  if(chosen)ring(L,...at(...chosen.at),'#ffffff',glow(1),0,3);
+  if(me&&routing&&!me.loop&&me.p.length<MOST){const e=me.p[me.p.length-1];for(let y=0;y<draft.h;y++)for(let x=0;x<draft.w;x++){const q=[x,y];if(walks(draft,me.t,e,q)&&(foeIdx(draft,q)<0||me.p.length>2&&same(me.p[0],q)))mark(L,{q})}}
   if(ecur)ring(L,...at(...ecur),'#7fe0ff',glow(1),0,3)}
 function tileIcon(c){const W=60,H=74,mk=()=>canvas(W,H),L={c:mk(),d:mk()};L.a=L.c.getContext('2d');L.m=L.d.getContext('2d');const a=30,b=48;
   if(c!==' '&&c!=='b'){const q=new Buf(a-24,b-12,48,36);tileArt(q,a,b,0,c==='#'?1:0,c,9.7,true);q.done();L.a.drawImage(q.a,q.x,q.y)}
@@ -72,19 +106,38 @@ function tileIcon(c){const W=60,H=74,mk=()=>canvas(W,H),L={c:mk(),d:mk()};L.a=L.
   if(c==='G')for(const[i,j]of[[0,-7],[-11,-1],[11,-1],[0,5]])for(const[o,q,w]of[[-2,INK,6],[-1,'#c9c2d6',2],[1,'#8d85a0',2]]){L.a.fillStyle=q;L.a.fillRect(a+i+o,b+j-26,w,27);if(q!==INK){L.a.fillStyle='#ffe2a0';L.a.fillRect(a+i+o,b+j-26,w,3)}}
   const y0='SG'.includes(c)?0:'#KHTMU'.includes(c)?14:28,o=canvas(W,H-y0-4);o.getContext('2d').drawImage(L.c,0,-y0);return o.toDataURL()}
 const ICO={};const icoOf=c=>ICO[land+wear.board+wear.knight+c]??=tileIcon(c),foeIco=t=>ICO[land+'f'+t]??=armyOf(land).s[t].icon();
-function palette(){const tl=tool.kind==='tile';$('etiles').setAttribute('aria-selected',tl);$('efoes').setAttribute('aria-selected',!tl);const x=$('epal').scrollLeft;
-  $('epal').innerHTML=tl?FAM.map(f=>{const c=f[turnd[f]||0];return`<button data-c="${c}" aria-pressed="${tool.c===c}"><img alt="" src="${icoOf(c)}"><b>${LABEL[f]}</b></button>`}).join(''):Object.entries(FOES).map(([t,n])=>`<button data-c="${t}" aria-pressed="${tool.c===t}"><img alt="" src="${foeIco(t)}"><b>${n}</b></button>`).join('');
-  $('epal').classList.toggle('foes',!tl);$('epal').scrollLeft=x}
-function panel(){$('enm').textContent=draft.name;$('eundo').disabled=!past.length;const on=draft.foes[pickd];$('erow').hidden=!!on;$('eroute').hidden=!on;if(on)$('ert').textContent=on.loop?'Walks in a loop':on.p.length>=MOST?'Route is full':'Tap where it walks';
-  $('esub').classList.toggle('locked',!proven(draft));$('esub').textContent=ready(draft)?'Ready':'Submit'}
-$('epal').onclick=e=>{const b=e.target.closest('button');if(!b)return;let c=b.dataset.c;if(tool.kind==='tile'){const f=famOf(c);if(tool.c===c&&f.length>1){turnd[f]=(f.indexOf(c)+1)%f.length;c=f[turnd[f]]}}tool.c=c;pickd=-1;skey='';palette();panel();AU.fx('tick')};
-const tabTo=k=>{tool=k==='tile'?{kind:k,c:'.'}:{kind:k,c:'p'};pickd=-1;skey='';$('epal').scrollLeft=0;palette();panel();AU.fx('tick')};
-$('etiles').onclick=()=>tabTo('tile');$('efoes').onclick=()=>tabTo('foe');$('eundo').onclick=unedit;
-$('edone').onclick=()=>{pickd=-1;skey='';panel()};$('edrop').onclick=()=>{const i=pickd;pickd=-1;change(d=>{d.foes.splice(i,1)});AU.fx('take')};$('eclear').onclick=()=>{change(d=>{const f=d.foes[pickd];if(f.p.length<2)return false;f.p.length=1;f.loop=false});AU.fx('tick')};
+function palette(){$('etabs').innerHTML=Object.keys(GROUPS).map(g=>`<button role="tab" data-g="${g}" aria-selected="${g===group}">${g}</button>`).join('');const L=GROUPS[group],foe=group==='Enemies',p=$('epal');p.style.setProperty('--n',Math.ceil(L.length/2));p.style.setProperty('--m',L.length);
+  p.innerHTML=L.map(f=>{const c=foe?f:f[turnd[f]||0];return`<button data-c="${c}" aria-pressed="${tool.c===c&&(tool.kind==='foe')===foe}"><img alt="" draggable="false" src="${foe?foeIco(c):icoOf(c)}"><b>${foe?FOES[f]:LABEL[f]}</b></button>`}).join('')}
+const tipNow=()=>{const f=picked();if(routing)return f&&f.p.length>2?'Tap the start to make a loop':'Tap or draw its path';if(chosen){if(f)return TIP['f'+f.t];const c=cell(draft,...chosen.at);return c==='S'?'Drag the knight to move him':TIP[famOf(c)]}return TIP[tool.kind==='foe'?'f'+tool.c:famOf(tool.c)]};
+function panel(){$('enm').textContent=draft.name;$('eundo').disabled=!past.length;$('eredo').disabled=!future.length;$('etip').textContent=tipNow();const w=missing(draft),t=think;$('ewin').textContent=w||(proven(draft)?'Finished':!t?'':t.par?`Can be won in ${t.par}`:t.par===0?"Can't be won":t.lost?'':'Checking');$('ewin').dataset.k=w||t&&t.par===0&&!proven(draft)?'bad':proven(draft)||t&&t.par?'good':'';
+  $('esub').classList.toggle('locked',!proven(draft));$('esub').textContent=ready(draft)?'Ready':'Submit';bubble()}
+// The little menu over a chosen thing
+function bubble(){const b=$('ebub'),f=picked(),c=chosen&&!f?cell(draft,...chosen.at):'';const K=!chosen||carry?[]:routing?[['done','Done']]:f?[...(f.t==='q'?[]:[['route','Route']]),['del','Remove']]:c==='S'?[]:[...(famOf(c).length>1?[['turn','>v<^'.includes(c)?'Turn':'Flip']]:[]),['del','Remove']];
+  const k=K.join();b.hidden=!K.length;if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=K.map(([i,n])=>`<button class="act ${i==='del'?'':'go'}" data-a="${i}">${n}</button>`).join('')}}
+$('ebub').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,c=chosen.at,f=picked();AU.fx('tick');
+  if(a==='done'){unpick();return}if(a==='route'){routing=true;if(f.p.length>1)change(()=>{f.p.length=1;f.loop=false});skey='';panel();return}
+  if(a==='turn'){const o=cell(draft,...c),F1=famOf(o),n=F1[(F1.indexOf(o)+1)%F1.length];turnd[F1]=F1.indexOf(n);if(tool.c===o)tool.c=n;change(d=>{put1(d,...c,n);tidy(d)});palette();return}
+  chosen=null;change(d=>{if(f)d.foes.splice(d.foes.indexOf(f),1);else put1(d,...c,'.')});AU.fx('take')};
+// Every frame: keep the little menu above its thing, and think a little about whether the level can be won
+function editTick(now){if(mode!=='edit')return;const b=$('ebub');if(!b.hidden&&chosen){const[x,y]=toScreen(...at(...chosen.at)),z=Z(),w=b.offsetWidth,h=b.offsetHeight,tall=chosen.foe>=0?62:34,up=y-tall*z-h-6,top=up<topI-24?y+20*z:up;b.style.transform=`translate(${Math.round(cl(x-w/2,8,vw-w-8))}px,${Math.round(top)}px)`}
+  const t=think;if(!t||t.par!==undefined||t.lost||now<t.at||ptr.size)return;const end=performance.now()+(slow?3:5);try{while(performance.now()<end){const r=t.run.next();if(r.done){if(r.value===null)t.lost=true;else t.par=r.value;panel();break}}}catch{t.lost=true}}
+function ponder(){think=missing(draft)?null:{at:performance.now()+400,run:search(draft)};if($('ewin'))panel()}
+// The same search as solve(), cut into small bites: turns needed, 0 if it can't be won, null if it is too big to tell
+function* search(d){const[lv,s]=load(defOf(d));let Q=[s],n=0,i=0;const seen=new Set([keyOf(s)]);while(Q.length){n++;const N=[];for(const s of Q){const A=moves(lv,s);if(s.glass>0)A.push('wait');for(const a of A){const m=step(lv,s,a);if(m.over==='win')return n;if(m.over==='dead')continue;const k=keyOf(m);if(!seen.has(k)){seen.add(k);N.push(m)}}if(++i%8===0)yield;if(seen.size>40000)return null}Q=N}return 0}
+// Palette: tap to choose, or pull a piece straight onto the board
+const setTool=c=>{const foe=group==='Enemies';tool={kind:foe?'foe':'tile',c};chosen=null;routing=false;skey='';palette();panel()};
+let pull=null;
+$('epal').onpointerdown=e=>{const b=e.target.closest('button');if(!b||pull)return;const was=tool.c===b.dataset.c&&!chosen;let c=b.dataset.c;pull={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,was};setTool(c);AU.fx('tick');try{$('epal').setPointerCapture(e.pointerId)}catch{}};
+$('epal').onpointermove=e=>{if(!pull||e.pointerId!==pull.id)return;const X=e.clientX,Y=e.clientY;if(!pull.on){if(Math.hypot(X-pull.x,Y-pull.y)<10)return;pull.on=true;lift(tool.kind,tool.c,null,null);$('eghost').src=tool.kind==='foe'?foeIco(tool.c):icoOf(tool.c)}
+  const over=Y>=$('epan').getBoundingClientRect().top,c=!over&&cellAt(X,Y);if(over){if(carry.last){carry.last='';Object.assign(draft,clone(carry.base));ecur=null;redraw()}}else carryTo(X,Y);const g=$('eghost');g.hidden=!!c;g.style.transform=`translate(${Math.round(X-32)}px,${Math.round(Y-60)}px)`};
+const letGo=e=>{if(!pull||e.pointerId!==pull.id)return;const p=pull;pull=null;if(p.on)drop(e.type==='pointercancel');else if(p.was&&tool.kind==='tile'){const f=famOf(tool.c);if(f.length>1){turnd[f]=(f.indexOf(tool.c)+1)%f.length;setTool(f[turnd[f]])}}};
+$('epal').onpointerup=letGo;$('epal').onpointercancel=letGo;$('epal').onclick=e=>{const b=e.target.closest('button');if(b&&e.detail===0)setTool(b.dataset.c)};
+$('etabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;group=b.dataset.g;const f=GROUPS[group][0];setTool(group==='Enemies'?f:f[turnd[f]||0]);AU.fx('tick')};
+$('eundo').onclick=unedit;$('eredo').onclick=reedit;
 $('eback').onclick=()=>leaveEdit();const leaveEdit=()=>go(()=>{menu();openMine()});
 function missing(d){if(!seek(d,'E').length&&!d.foes.some(f=>f.t==='k'))return'Add an exit or a king';if(seek(d,'P').length===1)return'Portals need two';if(seek(d,'G').length&&!seek(d,'K').length&&!seek(d,'E').length&&!d.foes.some(f=>f.t==='k'))return'Add a key';return''}
 function tryOut(d){const m=missing(d);if(m){say(m,2200);AU.fx('tick');return}go(()=>{trial={d,def:{...defOf(d),par:0}};start(-1)})}
-$('eplay').onclick=()=>{pickd=-1;tryOut(draft)};
+$('eplay').onclick=()=>{unpick();tryOut(draft)};$('enm').onclick=()=>$('eset').click();
 $('esub').onclick=()=>{if(!proven(draft)){say('Finish it first',2000);AU.fx('tick');return}submit(draft);panel()};
 // The server comes later. Until then a finished level is only marked as ready to send.
 function submit(d){d.ready=d.proof.sig;store();say('Saved. Online levels open later',3200);AU.fx('item')}
@@ -109,8 +162,8 @@ $('flook').onclick=e=>{const b=e.target.closest('button');if(b){form.land=+b.dat
 $('fgo').onclick=e=>{e.preventDefault();const f=form,name=$('fname').value.replace(/\s+/g,' ').trim().slice(0,24)||f.name;$('sheet').close();
   if(!f.d){const d=fresh(name,f.w,f.h,f.land);d.edited=Date.now();mine=[...mine,d];store();$('mine').close();go(()=>edit(d));return}
   const d=f.d;d.name=name;const look1=d.land!==f.land;d.land=f.land;if(look1){land=d.land;muster(land);palette()}
-  if(f.w!==d.w||f.h!==d.h){pickd=-1;change(q=>resize(q,f.w,f.h),true)}else{store();redraw(look1)}};
+  if(f.w!==d.w||f.h!==d.h){change(q=>resize(q,f.w,f.h),true)}else{store();redraw(look1)}};
 $('fdel').onclick=()=>{if($('fdel').textContent!=='Sure?'){$('fdel').textContent='Sure?';return}mine=mine.filter(q=>q!==form.d);store();$('sheet').close();leaveEdit()};
 $('fcopy').onclick=()=>{const c=clone(form.d);c.id=Date.now().toString(36);c.name=(c.name.slice(0,19)+' copy');c.edited=Date.now();delete c.ready;mine=[...mine,c];store();$('sheet').close();go(()=>edit(c))};
-$('eset').onclick=()=>{pickd=-1;skey='';panel();sheet(draft)};
-function editKey(e){const k=e.key;if(k.startsWith('Arrow')){e.preventDefault();ecur=ecur||[...s.k];const v={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[k];ecur=[cl(ecur[0]+v[0],0,draft.w-1),cl(ecur[1]+v[1],0,draft.h-1)];skey=''}else if(k==='Enter'&&ecur&&e.target.tagName!=='BUTTON')useTool(ecur);else if(k==='z'||k==='u')unedit()}
+$('eset').onclick=()=>{unpick();sheet(draft)};
+function editKey(e){const k=e.key;if(k.startsWith('Arrow')){e.preventDefault();ecur=ecur||[...s.k];const v={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[k];ecur=[cl(ecur[0]+v[0],0,draft.w-1),cl(ecur[1]+v[1],0,draft.h-1)];skey=''}else if(k==='Enter'&&ecur&&e.target.tagName!=='BUTTON')useTool(ecur);else if(k==='z'||k==='u')unedit();else if(k==='y')reedit();else if(k==='Escape')unpick()}

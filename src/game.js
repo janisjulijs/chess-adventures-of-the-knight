@@ -302,7 +302,7 @@ let before=0,tick=0,info=null,slow=0,avg=16;
 function prep(){let n=0;for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++){const c=tile(lv,x,y);if(c===' '||slabs.has(x+','+y+true+c)||tile(lv,x+1,y)!=='c'&&tile(lv,x,y+1)!=='c')continue;slab(x,y,c,true);if(++n>1)return}}
 // If a phone still can't keep up, lower the sharpness a step rather than drop frames.
 function pace(ms){if(ms>100||document.hidden)return;avg+=(ms-avg)*.04;if(avg>25&&slow<2&&tick>90){slow++;avg=16;tick=0;size()}}
-function frame(now){const was=before,dt=Math.min(.033,(now-before)/1000);before=now;requestAnimationFrame(frame);pace(now-was);travel(now);menuTick(now);ignite(now);
+function frame(now){const was=before,dt=Math.min(.033,(now-before)/1000);before=now;requestAnimationFrame(frame);pace(now-was);travel(now);menuTick(now);editTick(now);ignite(now);
   if(mode==='game'&&!anim&&!trip){if(intro&&now>intro){intro=0;welcome()}else if(after&&!intro){after=false;afterTurn()}}if(!anim)prep();spring(dt);botI+=(botT-botI)*(calm?1:Math.min(1,dt*11));
   fx.frz+=((armed?1:0)-fx.frz)*Math.min(1,dt*9);fx.hurt=Math.max(0,fx.hurt-dt*(s.over==='dead'?.35:4));fx.win=Math.max(0,fx.win-dt*.9);if(fx.rip>0){fx.rip+=dt*1.15;if(fx.rip>=1)fx.rip=0}
   if(anim||!info||tick++%(slow>1?3:2)===0){info=drawWorld(now);glx&&glx.light(now,info)}

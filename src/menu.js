@@ -19,7 +19,7 @@ $('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>trial?b
 $('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
 $('msnd').onclick=()=>$('snd').click();
 // Android's back button: closes what is open, then goes to the menu, then leaves
-window.gameBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='edit'){if(pickd>=0){pickd=-1;skey='';panel()}else leaveEdit();return true}if(trial){backToEdit();return true}if(mode==='game'){go(menu);return true}return false};
+window.gameBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='edit'){if(!unpick())leaveEdit();return true}if(trial){backToEdit();return true}if(mode==='game'){go(menu);return true}return false};
 
 // ---- Logo, drawn pixel by pixel. The I in KNIGHT is a sword.
 const GLYPH={K:'####..####|####..####|.##...##..|.##..##...|.##.##....|.####.....|.####.....|.##.##....|.##..##...|.##...##..|####..####|####..####',

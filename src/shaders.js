@@ -1,14 +1,30 @@
 // ---- Shaders. Pass 1 lights the pixel art (normal map + soft shadows), passes 2-4 make bloom, pass 5 draws the screen.
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FL=`precision highp float;varying vec2 v;uniform sampler2D A,M;uniform vec2 size,org;uniform vec4 L[10];uniform vec3 C[10];uniform vec4 O[30];uniform int nL,nO;uniform vec4 beam;uniform float t,land,amb;
+const FL=`precision highp float;varying vec2 v;uniform sampler2D A,M;uniform vec2 size,org;uniform vec4 L[10];uniform vec3 C[10];uniform vec4 O[30];uniform int nL,nO;uniform vec4 beam;uniform float t,land,amb;uniform vec3 amC,kyC,kyD,rmC;
 float bay(vec2 p){p=mod(floor(p),4.);float a=mod(p.x+p.y*2.,4.);return fract(a*.25+mod(p.x*2.+p.y,4.)*.0625);}
-void main(){vec4 a=texture2D(A,v),m=texture2D(M,v);vec2 px=floor(v*size);
+float wob(vec2 p){return sin(p.x+sin(p.y*1.7+1.3)*1.1)*sin(p.y*1.3+sin(p.x*.9)*1.4);}
+// What the light of each setting passes through on its way down: r,g,b multiply the key light on the board
+vec3 cookie(vec2 w){
+ if(land<.5)return vec3(.78+.42*wob(w*.55+vec2(t*.13,-t*.09)));                                                    // drifting fog
+ if(land<1.5){vec2 q=w*1.5;float a=abs(sin(q.x+sin(q.y*1.3+t*.8)*1.2+t*.35)),b=abs(sin(q.y*1.15+sin(q.x*.9-t*.7)*1.3-t*.3));return vec3(.55)+vec3(.7,1.5,1.4)*pow(1.-min(a,b),6.);}  // ripples of light through water
+ if(land<2.5)return vec3(1.,.9,.8)*(.72+.45*wob(w*.7+vec2(t*.5,t*.37))+.12*sin(t*7.)*sin(t*4.3));                    // fire below, never still
+ if(land<3.5)return vec3(.42+.85*smoothstep(-.45,.35,wob(w*.42+vec2(-t*.16,t*.07))));                              // cloud shadows sliding past the moon
+ if(land<4.5){vec2 q=vec2(w.x*.36+w.y*.12+.18,w.y*.27-w.x*.05+.1),f=fract(q);float p=smoothstep(.1,.16,f.x)*smoothstep(.72,.66,f.x)*smoothstep(.06,.11,f.y)*smoothstep(.95,.9,f.y),r=smoothstep(.018,.034,abs(f.x-.41))*smoothstep(.018,.034,abs(f.y-.5));return vec3(.4)+vec3(1.5,1.2,.72)*p*r*(.9+.1*sin(t*.5));} // tall windows on the floor
+ if(land<5.5){float s=.5+.5*sin(w.x*.55-w.y*.3+t*.45+sin(w.y*.6-t*.2));return mix(vec3(.45,1.35,1.),vec3(1.05,.7,1.6),s)*(.7+.4*sin(w.x*.35+w.y*.5-t*.3)*sin(w.y*.3+t*.22)+.15);} // northern lights
+ if(land<6.5){vec2 g=w-vec2(3.2,2.4);float r=length(g),an=atan(g.y,g.x)+t*.16,k=smoothstep(.0,.12,abs(sin(an*3.))*r-.22)*step(r,2.7)*smoothstep(.55,.7,r),o=smoothstep(3.25+.28*sign(sin(an*14.)),3.4+.28*sign(sin(an*14.)),r);return vec3(1.1,1.,.85)*(.5+.75*max(k,o));} // the shadow of a great wheel
+ if(land<7.5){float d=wob(w*1.15+vec2(sin(t*.45)*.35,t*.05))+.6*wob(w*2.3+vec2(4.,sin(t*.6)*.4));return vec3(.34,.42,.3)+vec3(1.25,1.2,.8)*smoothstep(.12,.55,d);}      // sun through leaves
+ if(land<8.5){vec2 g=w-vec2(3.,3.);float r=length(g)+.4,s=.5+.5*sin(atan(g.y,g.x)*2.+log(r)*3.2-t*.5);return mix(vec3(.5,.75,1.5),vec3(1.5,.6,1.35),s)*(.55+.6*s*s);}   // starlight wound into a spiral
+ return vec3(1.,.93,.82)*(.98+.08*sin(w.x*3.+w.y*2.+t*1.3));}
+void main(){vec4 a=texture2D(A,v),m=texture2D(M,v);vec2 px=floor(v*size);if(a.a<.004&&(beam.w<.5||abs(px.x-beam.x)>24.||px.y>beam.y+6.||px.y<beam.y-78.)){gl_FragColor=vec4(0.);return;}
  float B=m.b*255.,e=B>127.5?(B-128.)/127.:0.,hp=B>127.5?0.:B*.5;
  vec2 g=vec2(px.x+.5,px.y+.5+hp)-org;float q=g.x/24.,r=g.y/12.;vec2 w=vec2(q+r,r-q)*.5;float h=hp/29.;
  vec2 n2=(m.rg*255.-128.)/127.;float nz=sqrt(max(0.,1.-dot(n2,n2)));
  vec3 N=normalize(vec3(.707,-.707,0.)*n2.x+vec3(-.354,-.354,.866)*n2.y+vec3(.612,.612,.5)*nz);
- vec3 V=vec3(.612,.612,.5),sum=vec3(.31,.29,.46)*(.72+.28*N.z)*amb;
- sum+=amb*vec3(.34,.36,.5)*max(0.,dot(N,normalize(vec3(-.25,.55,.95))));
+ vec3 V=vec3(.612,.612,.5),sum=amC*(.66+.34*N.z)*amb;sum+=amb*amC*.42*max(0.,dot(N,normalize(vec3(.2,.75,.6))));
+ float kn=max(0.,dot(N,kyD));if(kn>.01&&hp<62.){float sh=1.;vec2 sl=kyD.xy/kyD.z; // the key light, with long shadows that soften as they stretch
+  for(int j=0;j<30;j++){if(j>=nO)break;vec4 o=O[j];vec2 to=o.xy-w;if(dot(to,to)<(o.z+.1)*(o.z+.1)||o.w<=h)continue;vec2 dir=sl*(o.w-h);float u=clamp(dot(to,dir)/max(dot(dir,dir),.001),0.,1.),ds=length(to-dir*u),sf=.1+u*.22;sh*=1.-smoothstep(o.z+sf*.6,o.z-sf,ds)*.8;}
+  sum+=amb*kyC*kn*sh*cookie(w+sl*-h);}
+ if(hp>.5&&e<.01)sum+=amb*rmC*pow(1.-max(dot(N,V),0.),2.)*max(0.,dot(N,kyD)+.45);
  float ao=1.;for(int i=0;i<30;i++){if(i>=nO)break;float d=distance(w,O[i].xy);if(hp<.5)ao*=mix(.55,1.,smoothstep(O[i].z*.55,O[i].z+.3,d));}
  vec3 sp=vec3(0.);
  for(int i=0;i<10;i++){if(i>=nL)break;vec3 d=vec3(L[i].xy-w,L[i].z-h);float D=length(d);if(D>L[i].w)continue;float k=1.-D/L[i].w;k*=k;
@@ -17,6 +33,7 @@ void main(){vec4 a=texture2D(A,v),m=texture2D(M,v);vec2 px=floor(v*size);
    s*=1.-(1.-smoothstep(o.z*.55,o.z*1.15,ds))*step(rh,o.w)*.85;}
   vec3 l=d/D;sum+=C[i]*k*s*(max(dot(N,l),0.)*.9+.12);vec3 H=normalize(l+V);if(hp>.5)sp+=C[i]*k*s*step(.93,dot(N,H))*.55;else if(e<.01){vec3 W=normalize(N+vec3(sin(w.x*31.+w.y*17.),sin(w.y*29.-w.x*13.),0.)*.035);sp+=C[i]*k*s*step(.35,pow(max(dot(W,H),0.),60.))*.3;}}
  float lum=max(max(sum.r,sum.g),sum.b);float ql=hp>.5?max(.34,floor(lum*4.5+.5)/4.5):floor(lum*14.+.5+(bay(px)-.5)*.55)/14.;ql=ql<.75?ql:.75+(1.-exp(-(ql-.75)*1.25))*.62;sum*=ql/max(lum,.001);
+ if(hp<.5)sum=mix(sum,vec3(1.04,.94,1.02)*dot(sum,vec3(.34)),smoothstep(.12,.3,a.r-max(a.g*1.15,a.b))*.85); // danger squares stay red in any light
  vec3 c=a.rgb*sum*ao*1.06+sp*.4;if(hp>6.&&e<.01&&n2.y>.3&&abs(n2.x)>.3)c+=vec3(.16,.2,.36)*.7;
  if(hp<.5&&e<.01&&n2.y<-.1){float dk=1.-smoothstep(.04,.34,dot(a.rgb,vec3(.33)));vec2 q2=px*.11; // light from the abyss on the undersides
   float ca=pow(1.-abs(sin(q2.x+sin(q2.y*1.3+t*.9)*1.4+t*.5)*sin(q2.y*.9-t*.6+q2.x*.4)),5.);
@@ -32,17 +49,21 @@ const FS=`precision highp float;uniform sampler2D A,G,K,W,Q;uniform vec2 res,siz
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void main(){vec2 s=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/dpr;vec2 w=(s-mid)/z+cam;
  vec2 dk=w-kn;float dl=length(dk*vec2(1.,1.8));if(rip>0.){float ph=dl-rip*420.;w+=normalize(dk+.001)*sin(ph*.09)*5.*exp(-ph*ph*.0009)*(1.-rip);}
- float halo=0.;for(int i=0;i<3;i++){vec2 q=w-F[i];float d=length(q);halo+=exp(-d*.045)*(.85+.15*sin(t*9.+float(i)*2.));float up=smoothstep(26.,0.,abs(q.x))*smoothstep(-52.,-6.,q.y)*step(q.y,2.);w.x+=sin(q.y*.35+t*9.)*up*.9;} // heat haze and glow in the air
+ float halo=0.;for(int i=0;i<3;i++){vec2 q=w-F[i];float d=length(q);halo+=(exp(-d*.045)+.42*exp(-d*.013))*(.85+.15*sin(t*9.+float(i)*2.));float up=smoothstep(26.,0.,abs(q.x))*smoothstep(-52.,-6.,q.y)*step(q.y,2.);w.x+=sin(q.y*.35+t*9.)*up*.9;} // heat haze and glow in the air
  vec4 K4=texture2D(K,vec2(s.x,res.y/dpr-s.y)*dpr/res);vec3 bg=K4.rgb;float fog=.5;
  if(land>.5&&land<1.5){vec2 rv=vec2(w.x+sin(w.y*.21+t*1.6)*2.2+sin(w.y*.07-t)*2.,w.y-66.+sin(w.x*.06+t)*1.5)/size;if(rv.x>0.&&rv.y>0.&&rv.x<1.&&rv.y<1.){vec4 rf=texture2D(A,rv);bg=mix(bg,rf.rgb*vec3(.3,.62,.6)+vec3(.0,.02,.03),rf.a*.62);}} // the board mirrored in the water
- bg*=fade;bg+=fade*vec3(.2,.085,.05)*exp(-dot(s-mid,s-mid)/(res.x*res.x/dpr/dpr*.22+20000.))*.42*(.8+.3*fog);
+ vec3 mc=land<.5?vec3(.34,.27,.55):land<1.5?vec3(.2,.5,.5):land<2.5?vec3(.5,.2,.13):land<3.5?vec3(.42,.5,.78):land<4.5?vec3(.45,.42,.26):land<5.5?vec3(.32,.62,.66):land<6.5?vec3(.5,.34,.2):land<7.5?vec3(.3,.5,.28):land<8.5?vec3(.45,.22,.62):vec3(.62,.38,.24);
+ bg*=fade;bg+=fade*mix(vec3(.2,.085,.05),mc*.3,.55)*exp(-dot(s-mid,s-mid)/(res.x*res.x/dpr/dpr*.22+20000.))*.42*(.8+.3*fog);
  float k=z*dpr;vec2 i=floor(w+.5);vec2 p=i+clamp((w-i)*k,-.5,.5);vec2 uv=p/size;vec4 c=vec4(0.);vec3 gl=vec3(0.);
- if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.){c=texture2D(A,uv);vec2 ed=smoothstep(vec2(0.),vec2(.08),uv)*smoothstep(vec2(0.),vec2(.08),1.-uv);gl=(texture2D(G,uv).rgb+texture2D(W,uv).rgb*.55)*ed.x*ed.y;}
+ if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.){c=texture2D(A,uv);vec2 ed=smoothstep(vec2(0.),vec2(.08),uv)*smoothstep(vec2(0.),vec2(.08),1.-uv);gl=(texture2D(G,uv).rgb+texture2D(W,uv).rgb*.85)*ed.x*ed.y;}
  vec3 hc=land<.5?vec3(1.,.5,.2):land<1.5?vec3(.9,.6,.28):vec3(1.,.42,.14);
  vec3 col=bg*(1.-c.a)+c.rgb+gl*.7+hc*halo*.13*fade;
  float mist=K4.a;
- vec3 mc=land<.5?vec3(.34,.27,.55):land<1.5?vec3(.2,.5,.5):land<2.5?vec3(.5,.2,.13):land<3.5?vec3(.42,.5,.78):land<4.5?vec3(.45,.42,.26):land<5.5?vec3(.42,.62,.74):land<6.5?vec3(.5,.34,.2):land<7.5?vec3(.3,.5,.28):land<8.5?vec3(.45,.22,.62):vec3(.62,.38,.24);col=mix(col,mc,mist*.17*fade); // low mist drifting over the board
- float g=dot(col,vec3(.3,.59,.11));col=mix(col,vec3(g*.55,g*.85,g*1.25)+vec3(.0,.02,.05),frz*.62);
+ col=mix(col,mc,mist*(.10+.17*smoothstep(.15,.95,s.y*dpr/res.y))*fade); // low mist drifting over the board
+ {float sh=0.;if(land>2.5&&land<3.5||land>3.5&&land<4.5||land>6.5&&land<7.5){float q=w.x*(land<3.5?-.55:.75)+w.y;sh=smoothstep(.45,1.,sin(q*.026+sin(t*.11)*.5+1.))*.7+smoothstep(.6,1.,sin(q*.061-t*.07))*.45;sh*=smoothstep(1.05,.0,s.y*dpr/res.y);} // shafts of light in front of the board
+  else if(land>8.5)sh=.75*exp(-length((s-mid)/vec2(res.x/dpr*.62,res.y/dpr*.24)+vec2(-.32,.95))*1.6);
+  col+=mc*sh*.17*fade*(land<3.5?.75:1.)*(land>6.5&&land<7.5?vec3(1.5,1.35,.7):land>3.5&&land<4.5?vec3(1.45,1.15,.7):vec3(1.2,1.,1.));}
+ float g=dot(col,vec3(.3,.59,.11));col+=mc*.05*(1.-g)*(1.-g)*fade;col=mix(col,vec3(g*.55,g*.85,g*1.25)+vec3(.0,.02,.05),frz*.62);
  vec2 vn=(s*dpr/res-.5);float vg=dot(vn,vn);col*=1.-vg*.75;col+=vec3(.75,.05,.1)*hurt*vg*2.2+vec3(1.,.72,.3)*win*(.12+.25*exp(-dl*.02));
  col=clamp(col,0.,1.);col=mix(col,col*col*(3.-2.*col),.32);col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,1.12); // filmic contrast, richer colour
  if(dim>.01){vec4 m=vec4(0.);if(uv.x>0.&&uv.y>0.&&uv.x<1.&&uv.y<1.){vec2 pw=floor(p)+.5;m=texture2D(Q,pw/size);}

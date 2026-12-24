@@ -8,7 +8,7 @@ function menu(){again.clear();dropCoach();if(mode==='game'&&!trial)keep=s.over?n
   size();world();home();snap();nextLeap=performance.now()+2600}
 function menuText(){}
 let keep=null;
-function menuTick(now){if(mode!=='menu'||anim||now<nextLeap||calm)return;nextLeap=now+1900;const p=s;s=copy(s);s.turn++;s.took=s.via=null;s.k=TOUR[tour++%8];const d=(s.k[0]-p.k[0])-(s.k[1]-p.k[1]);if(d)dir=d>0?0:1;
+function menuTick(now){if(KN.fr&&!calm)KN.n=KN.fr[Math.floor(now/KN.pace)%KN.fr.length];if(mode!=='menu'||anim||now<nextLeap||calm)return;nextLeap=now+1900;const p=s;s=copy(s);s.turn++;s.took=s.via=null;s.k=TOUR[tour++%8];const d=(s.k[0]-p.k[0])-(s.k[1]-p.k[1]);if(d)dir=d>0?0:1;
   for(const f of s.e){f.i=(f.i+1)%f.path.length;f.p=f.path[f.i]}anim={p,t:now,hop:380,wait:false};if(shopOpen())home()}
 // Checkered wipe between scenes
 function go(fn){if(trip)return;if(calm){fn();return}trip={t:performance.now(),fn};document.body.classList.add('trip');AU.fx('tick')}

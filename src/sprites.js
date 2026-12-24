@@ -82,7 +82,7 @@ function horse(side,k,foe){const w=k.w,gw=k.glow||0,mg=k.maneGlow||0,f=side>0?x=
   if(k.horn)for(let i=0;i<13;i++)px(20+i*.5,3-i,i<4?3:i<9?2:1,1,i%3===2?'#d9983a':i%3===0?'#fff3b8':k.horn,.3);
   if(k.horns)for(const o of[0,-4])for(let i=0;i<8;i++)px(15+o-i*.9,1-i*.8-(i>4?1:0),i<5?2:1,2,i%3?k.horns:'#d9b06a');
   if(k.hat==='crown'){px(12,0,9,3,'#ffe28a');px(12,2,9,1,'#c9822a');for(const x of[12,16,20])px(x-(x===20?1:0),-3,2,3,'#ffe28a');px(13,1,1,1,'#ff5f7a',.6);px(16,1,2,1,'#6cd6ff',.6);px(19,1,1,1,'#ff5f7a',.6)}
-  s.done();if(k.wisp)for(const g of[s.a.getContext('2d'),s.m.getContext('2d')])for(let y=48;y<72;y++)for(let x=0;x<50;x++){const t=(y-48)/18;if((x*7+y*3)%8/8<t||Math.abs(x-25)>12-(y-48)*.55+Math.sin(y*1.3)*2)g.clearRect(x,y,1,1)}
+  k.extra&&k.extra(px,s,side);s.done();if(k.wisp)for(const g of[s.a.getContext('2d'),s.m.getContext('2d')])for(let y=48;y<72;y++)for(let x=0;x<50;x++){const t=(y-48)/18;if((x*7+y*3)%8/8<t||Math.abs(x-25)>12-(y-48)*.55+Math.sin(y*1.3)*2)g.clearRect(x,y,1,1)}
   if(k.wisp){s.ca=s.a.getContext('2d').getImageData(0,0,50,72).data;s.cm=s.m.getContext('2d').getImageData(0,0,50,72).data}return s}
 const cl0=(v,n)=>Math.max(0,Math.min(n-1,v));
 // smooth value noise, shared by skins

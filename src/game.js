@@ -3,19 +3,21 @@ const $=i=>document.getElementById(i),cv=$('cv');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('aotk-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('aotk-'+k,JSON.stringify(v))}catch{}}};
 
+// Every section grew to 12 floors, so older saves are read once and carried over to the new numbers. The old entries stay untouched.
+const saved=()=>{const w=mem.get('floors',null);if(w)return w;const o=mem.get('best',{}),n={};for(const i in o)if(MOVED[i]!==undefined)n[MOVED[i]]=o[i];mem.set('floors',n);const q=mem.get('room',null);if(q!==null)mem.set('at',MOVED[q]??0);return n};
 // ---- State
-let lvl=0,lv,s,hist=[],acts=[],anim=null,sel=-1,tip=null,armed=null,look=null,won=mem.get('best',{}),parts=[],dir=0,T=[],D={},gate=0,fx={frz:0,hurt:0,win:0,rip:0,wipe:0,fade:1},mode='menu',land=0,lit=[1,1,1];
+let lvl=0,lv,s,hist=[],acts=[],anim=null,sel=-1,tip=null,armed=null,look=null,won=saved(),parts=[],dir=0,T=[],D={},gate=0,fx={frz:0,hurt:0,win:0,rip:0,wipe:0,fade:1},mode='menu',land=0,lit=[1,1,1];
 let Bx,ox,oy,Ww,Wh,A,M,SA,SM,skey='';                  // world buffer in art pixels
 const at=(x,y)=>[ox+(x-y)*24,oy+(x+y)*12];
 const has=c=>lv.rows.join('').includes(c);
 function start(n,replay=[]){dropCoach();mode='game';if(n>=0)trial=null;land=trial?trial.d.land:landOf(n);muster(land);document.body.classList.remove('menu','shop','edit');document.body.classList.toggle('trial',!!trial);size();lvl=n;[lv,s]=load(trial?trial.def:ROOMS[n]);hist=[];acts=[];anim=armed=look=tip=zap=null;sel=-1;parts=[];dir=0;
   for(const a of replay){hist.push(s);acts.push(a);s=step(lv,s,a)}
-  gate=s.key?1:0;if(!trial)mem.set('room',n);world();cam.manual=false;home();if(!calm){cam.z=cam.tz-.22}else snap();
+  gate=s.key?1:0;if(!trial)mem.set('at',n);world();cam.manual=false;home();if(!calm){cam.z=cam.tz-.22}else snap();
   slots();ui();size();home();if(calm)snap();say('');after=false;intro=performance.now()+(calm?0:950)}
 function act(a){finish();if(s.over||mode!=='game'||trip)return;if(coach){const q=coach.steps[coach.i];if(q.move?!q.move().some(c=>same(c,a)):!(q.press&&a==='wait'))return}const p=s;hist.push(s);acts.push(a);s=step(lv,s,a);tip=armed=look=null;sel=-1;
   if(a!=='wait'){const d=(a[0]-p.k[0])-(a[1]-p.k[1]);if(d)dir=d>0?0:1}
   anim=calm?null:{p,t:performance.now(),hop:a==='wait'?700:300,wait:a==='wait'};if(a==='wait'&&!calm)fx.rip=.001;AU.fx(a==='wait'?'time':'hop');
-  gain=null;if(s.over==='win'&&trial)finished();else if(s.over==='win'){const b=won[lvl],par=ROOMS[lvl].par;gain={clear:b?0:CLEAR,fast:s.turn<=par&&!(b<=par)?FAST:0};if(!b||s.turn<b){won={...won,[lvl]:s.turn};mem.set('best',won)}{const n=nextRoom(lvl);mem.set('room',n<0?lvl:n)}}
+  gain=null;if(s.over==='win'&&trial)finished();else if(s.over==='win'){const b=won[lvl],par=ROOMS[lvl].par;gain={clear:b?0:CLEAR,fast:s.turn<=par&&!(b<=par)?FAST:0};if(!b||s.turn<b){won={...won,[lvl]:s.turn};mem.set('floors',won)}{const n=nextRoom(lvl);mem.set('at',n<0?lvl:n)}}
   after=true;say('');if(s.glass>p.glass)pop('glass');
   else if(s.key&&!p.key)pop('key');
   else if(s.form==='r')pop('rook');else if(s.form==='q')pop('queen');
@@ -46,21 +48,23 @@ function ui(){const r=trial?trial.def:ROOMS[lvl];T=s.over?[]:moves(lv,s).map(q=>
 function room(){if(s.over)return;const b=$('dock').offsetHeight+18;if(b!==botT){const o=botI;botT=b;botI=b;if(cam.manual)keepInView();else home();botI=o}}
 function arm(){if(s.over||anim)return;if(!s.glass)return;
   if(armed){armed=null;ui();return}armed=step(lv,s,'wait');tip=look=null;ui()}
+const THUMB=new Map();function floorPic(i){if(!THUMB.has(i))THUMB.set(i,thumb(ROOMS[i]));return THUMB.get(i)}
 function thumb(r,ld=landOf(ROOMS.indexOf(r))){const h=r.map.length,w=Math.max(...r.map.map(q=>q.length)),c=canvas((w+h)*6+4,(w+h)*3+12),g=c.getContext('2d');
   r.map.forEach((row,y)=>[...row].forEach((k,x)=>{if(k===' ')return;const X=(x-y+h)*6,Y=(x+y)*3+(k==='#'?1:k==='U'?2:4);const f=(dy,col)=>{g.fillStyle=col;for(let i=0;i<6;i++){const q=(i<3?i+1:6-i)*2;g.fillRect(X-q,Y+i+dy,q*2,1)}};
     f(4,'#241a30');f(2,'#3a2d4b');f(0,k==='S'?'#fff6e0':k==='E'?'#ffc24d':k==='#'?'#9c8aab':k==='P'?'#a86cf0':WIND[k]?'#a9cdff':k==='T'?'#5ff0c0':'Bb'.includes(k)?(k==='B'?'#4fae98':'#2a5c52'):k==='I'?'#8fe6ff':k==='M'?'#ff6a4a':k==='L'?'#ffe14a':k==='Q'?'#ff9af0':'uU'.includes(k)?(k==='U'?'#f2b545':'#b9772c'):'KHR'.includes(k)?'#6cc4f5':LANDS[ld][(x+y)%2?'dark':'lite'])}));
   g.fillStyle='#e0425a';for(const[,p]of r.foes){const[x,y]=p.split(' ')[0].split(',').map(Number);g.fillRect((x-y+h)*6-2,(x+y)*3+2,4,6)}return c.toDataURL()}
 const SND=['Music','Effects','Muted'];function sound(m){AU.set(m);mem.set('sound',m);$('snd').lastChild.textContent=SND[m];$('snd').dataset.m=m;$('msnd').lastChild.textContent=SND[m];$('msnd').dataset.m=m;$('snd').setAttribute('aria-label','Sound: '+['music and effects','effects only','muted'][m])}
-// You can play every room you have cleared, the first one you haven't, and the one after it
-const front=()=>{for(let i=0;i<ROOMS.length;i++)if(!won[i])return i;return ROOMS.length-1};
-const unlocked=i=>!!won[i]||i<=front()+1;
+// Always open: every floor you have done, and the two after the furthest one. Stuck on a floor? Do the one after it.
+const far=()=>Object.keys(won).reduce((m,i)=>ROOMS[i]?Math.max(m,+i):m,-1);
+const front=()=>{const f=far()+1;if(f<ROOMS.length)return f;for(let i=0;i<ROOMS.length;i++)if(!won[i])return i;return ROOMS.length-1};
+const unlocked=i=>!!won[i]||i<=far()+2;
 const nextRoom=l=>{for(let i=l+1;i<ROOMS.length;i++)if(!won[i]&&unlocked(i))return i;const f=front();return won[f]?(l+1<ROOMS.length?l+1:-1):f};
-const lastRoom=()=>{const r=mem.get('room',0);return ROOMS[r]&&unlocked(r)?r:front()};
+const lastRoom=()=>{const r=mem.get('at',0);return ROOMS[r]&&unlocked(r)?r:front()};
 const LOCK='<svg viewBox="0 0 12 12"><path d="M4 1h4v1h1v3h1v6H2V5h1V2h1zM5 3v2h2V3z"/></svg>';
 function openMap(){if(trial)return;const f=front(),pay=i=>`<em><i class="coin ${won[i]?'':'off'}"></i><i class="coin ${won[i]<=ROOMS[i].par?'':'off'}"></i></em>`;
   $('list').innerHTML=ROOMS.map((r,i)=>{const ld=landOf(i),head=i&&landOf(i-1)===ld?'':`<h3>${LANDS[ld].name}</h3>`;
     if(!unlocked(i))return head+`<button disabled class="shut" aria-label="Floor ${i+1}, locked">${LOCK}<b>${i+1}</b></button>`;
-    return head+`<button data-i="${i}" aria-label="Floor ${i+1}" class="${i===f&&!won[i]?'now':''}" ${i===(mode==='menu'?f:lvl)?'aria-current="true" autofocus':''}><img alt="" src="${thumb(r)}"><b>${i+1}</b>${pay(i)}</button>`}).join('');$('tomenu').hidden=mode==='menu';$('map').showModal();$('list').scrollTop=0;const cur=$('list').querySelector('[aria-current]')||$('list').querySelector('.now');cur&&cur.scrollIntoView({block:'center'})}
+    return head+`<button data-i="${i}" aria-label="Floor ${i+1}" class="${i===f&&!won[i]?'now':''}" ${i===(mode==='menu'?f:lvl)?'aria-current="true" autofocus':''}><img alt="" src="${floorPic(i)}"><b>${i+1}</b>${pay(i)}</button>`}).join('');$('tomenu').hidden=mode==='menu';$('map').showModal();$('list').scrollTop=0;const cur=$('list').querySelector('[aria-current]')||$('list').querySelector('.now');cur&&cur.scrollIntoView({block:'center'})}
 
 // ---- Camera. Zoom is stored as a logarithm so springs feel even in both directions.
 const cam={x:0,y:0,z:0,tx:0,ty:0,tz:0,vx:0,vy:0,vz:0,manual:false},Z=()=>Math.exp(cam.z);
@@ -315,8 +319,8 @@ function size(){const st=$('stage');vw=st.clientWidth;vh=st.clientHeight;dpr=Mat
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{glx=makeGL();glx&&glx.resize()});
 const ro=new ResizeObserver(()=>{if(!lv)return;size();if(cam.manual)keepInView();else home();snap()});
 for(const k of['gesturestart','gesturechange'])document.addEventListener(k,e=>e.preventDefault(),{passive:false}); // iPhones ignore the no-zoom viewport
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({room:mode==='game'?lvl:keep?keep.room:lvl,acts:mode==='game'?acts:keep?keep.acts:[],game:mode==='game'&&!trial}));
-function boot(d){d=d||{};try{glx=makeGL()}catch(e){console.error(e)}sound(mem.get('sound',0));lvl=lastRoom();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({room:mode==='game'?lvl:keep?keep.room:lvl,acts:mode==='game'?acts:keep?keep.acts:[],game:mode==='game'&&!trial,v:120}));
+function boot(d){d=d&&d.v===120?d:{};try{glx=makeGL()}catch(e){console.error(e)}sound(mem.get('sound',0));lvl=lastRoom();
   if(d.game&&ROOMS[d.room]){start(d.room,d.acts||[]);snap()}
   else{if(d.acts&&d.acts.length&&ROOMS[d.room])keep={room:d.room,acts:d.acts};document.body.classList.add('menu');if(!calm){document.body.classList.add('launch');launch=performance.now();fx.fade=0;lit=[0,0,0]}menu()}
   if(location.protocol==='file:')AU.wake();ro.observe($('stage'));requestAnimationFrame(frame)}

@@ -66,6 +66,7 @@ EOF
   cat > "$NGX/knight.conf" <<EOF
 # Custom Floors for Chess: Adventures of the Knight
 location ^~ /knight-api/ {
+    access_log off;
     proxy_pass http://127.0.0.1:$PORT/;
     proxy_set_header X-Forwarded-For \$remote_addr;
     proxy_http_version 1.1;

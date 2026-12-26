@@ -80,9 +80,3 @@ $('flist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[k,q
 $('mfeats').onclick=openFeats;
 // A tap on the menu knight
 function poke(X,Y){if(anim||launch||shopOpen())return;const[wx,wy]=toWorld(X,Y),[a,b]=at(...s.k);if(Math.abs(wx-a)>18||wy>b+8||wy<b-50)return;stat.poke++;keepStat();AU.fx('tick');dir=1-dir;for(let i=0;i<8;i++)spark(a+(F()-.5)*18,b-20,(F()-.5)*2,-F()*1.6,18,'#ffffff',1);const p=s;s=copy(s);s.took=s.via=null;anim={p,t:performance.now(),hop:260,wait:false};nextLeap=performance.now()+1500;award(300)}
-
-// ---- Custom floors. The server comes later; until then this shows which of your own floors are ready to go up.
-function openWeb(){const L=mine.filter(ready);$('wlist').innerHTML='';for(const d of L){const b=document.createElement('button');b.dataset.id=d.id;b.innerHTML=`<img alt="" src="${thumb(defOf(d),d.land)}"><b></b><span class="gold">Ready</span>`;b.querySelector('b').textContent=d.name;$('wlist').append(b)}
-  $('wmine').textContent=L.length?'Yours, ready to go up':'Make one now, it goes up when we open';if(!$('web').open)$('web').showModal()}
-$('mweb').onclick=openWeb;$('wmake').onclick=()=>{$('web').close();openMine();sheet(null)};
-$('wlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=mine.find(q=>q.id===b.dataset.id);$('web').close();AU.fx('tick');go(()=>edit(d))};

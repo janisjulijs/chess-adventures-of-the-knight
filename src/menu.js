@@ -13,7 +13,7 @@ function menuTick(now){if(KN.fr&&!calm)KN.n=KN.fr[Math.floor(now/KN.pace)%KN.fr.
 // Checkered wipe between scenes
 function go(fn){if(trip)return;if(calm){fn();return}trip={t:performance.now(),fn};document.body.classList.add('trip');AU.fx('tick')}
 function travel(now){if(!trip)return;const e=now-trip.t;if(trip.fn){fx.wipe=Math.min(1,e/420);if(e>=470){const f=trip.fn;trip.fn=null;f();trip.t=performance.now();document.body.classList.remove('trip')}}else{fx.wipe=1-Math.min(1,Math.max(0,e-60)/560);if(e>640){fx.wipe=0;trip=null}}}
-const backToEdit=()=>go(()=>edit(trial.d,true));
+const backToEdit=()=>trial.web?go(()=>{menu();openWeb(true)}):go(()=>edit(trial.d,true));
 function play(){const k=keep||{room:lastRoom(),acts:[]};keep=null;go(()=>{start(ROOMS[k.room]?k.room:0,k.acts);aided=!!k.aided})}
 $('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>trial?backToEdit():go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
 $('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
@@ -56,4 +56,4 @@ function party(){const r=ROOMS[lvl],mine=s,w=$('win'),g=gain||{clear:0,fast:0},b
   const sum=g.clear+g.fast,at0=cash-sum;$('wp').textContent=at0;const later=(f,t)=>setTimeout(()=>{if(s===mine&&!w.hidden)f()},calm?0:t*1000);
   if(g.clear)later(()=>AU.fx('coin'),d+.75);if(g.fast)later(()=>AU.fx('coin'),d+1.05);
   if(sum)for(let i=1;i<=10;i++)later(()=>{$('wp').textContent=Math.round(at0+sum*i/10);if(i%3===1)AU.fx('tick')},d+1.35+i*.06)}
-$('wn').onclick=()=>{if(trial){submit(trial.d);$('wn').textContent='Ready';$('wn').disabled=true;return}const n=nextRoom(lvl);n<0?openMap():go(()=>start(n))};$('wr').onclick=()=>go(()=>start(lvl));$('ww').onclick=()=>trial?backToEdit():go(menu);
+$('wn').onclick=()=>{if(trial&&trial.web){backToEdit();return}if(trial){const d=trial.d;submit(d,()=>{if(trial&&trial.d===d){$('wn').textContent=online(d)?'Online':'Publish';$('wn').disabled=online(d)}});return}const n=nextRoom(lvl);n<0?openMap():go(()=>start(n))};$('wr').onclick=()=>go(()=>start(lvl));$('ww').onclick=()=>trial&&!trial.web?backToEdit():go(menu);

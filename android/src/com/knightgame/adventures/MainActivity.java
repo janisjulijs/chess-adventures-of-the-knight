@@ -12,7 +12,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.view.WindowInsets;
 
-/** Full-screen shell around the game, which ships inside the app and needs no network. */
+/** Full-screen shell around the game, which ships inside the app. Only Custom Floors uses the network. */
 public class MainActivity extends Activity {
     private WebView web;
 

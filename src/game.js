@@ -32,7 +32,7 @@ const SLOT={glass:['H','Hourglass',GLASS.icon()],key:['K','Key',KEY.icon()],rook
 function slots(){$('bag').innerHTML=Object.entries(SLOT).filter(([,v])=>has(v[0])).map(([k,v])=>`<button class="slot" id="slot-${k}"><img alt="" src="${v[2]}"><span>${v[1]}</span></button>`).join('')}
 function slotState(k){return k==='glass'?s.glass>0:k==='key'?s.key:k==='queen'?s.form==='q':s.form==='r'}
 function ui(){const r=trial?trial.def:ROOMS[lvl];T=s.over?[]:moves(lv,s).map(q=>({q,bad:step(lv,s,q).over==='dead'}));D=s.over?{}:danger(lv,s);skey='';
-  $('home').lastChild.textContent=trial?'Edit':'Menu';$('name').textContent=trial?trial.d.name:`Floor ${lvl+1}`;$('turn').textContent=s.turn;$('par').textContent=trial?proven(trial.d)?`/ ${trial.d.proof.turns}`:'':`/ ${r.par}`;
+  $('home').lastChild.textContent=trial?trial.web?'Floors':'Edit':'Menu';$('name').textContent=trial?trial.d.name:`Floor ${lvl+1}`;$('turn').textContent=s.turn;$('par').textContent=trial?trial.web?`/ ${trial.web.turns}`:proven(trial.d)?`/ ${trial.d.proof.turns}`:'':`/ ${r.par}`;
   $('undo').disabled=$('again').disabled=!hist.length;$('hint').disabled=!!s.over;
   for(const k in SLOT){const e=$('slot-'+k);if(!e)continue;const on=slotState(k);e.classList.toggle('on',on);e.classList.toggle('use',k==='glass'&&on&&!s.over);e.setAttribute('aria-label',`${SLOT[k][1]}: ${on?k==='glass'?'ready to use':'active':'not held'}`);
     e.classList.toggle('armed',k==='glass'&&!!armed)}

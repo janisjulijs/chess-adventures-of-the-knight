@@ -1,4 +1,4 @@
-package com.studiopleiades.knight;
+package com.studiopleiades.chessknight;
 
 import android.app.Activity;
 import android.content.Intent;

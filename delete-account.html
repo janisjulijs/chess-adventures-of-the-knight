@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delete account - Chess: Adventures of the Knight</title><link rel="icon" href="icon-192.png">
+<style>@font-face{font-family:J;src:local("Jersey 10")}body{margin:0;background:#120d1c;color:#f3ead8;font:18px/1.55 "Nunito Sans",system-ui,sans-serif}main{max-width:620px;margin:auto;padding:36px 20px 60px}h1{font-size:30px;line-height:1.15;margin:0 0 6px}h2{font-size:21px;margin:30px 0 6px;color:#f5c04a}p,li{margin:8px 0}ul,ol{padding-left:22px}a{color:#ff8fb0}small{color:#b7a8c9}label{display:block;margin:14px 0 6px}input{box-sizing:border-box;width:100%;height:50px;padding:0 12px;font:inherit;color:inherit;background:#1b1325;border:3px solid #5f4d74}button{margin-top:18px;height:52px;padding:0 22px;font:700 18px "Nunito Sans",system-ui,sans-serif;background:#e8486b;color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}#say{font-weight:700;min-height:28px}</style></head><body><main>
+<h1>Delete your account</h1><p>Chess: Adventures of the Knight, by Studio Pleiades</p>
+<h2>In the game</h2><ol><li>Open Custom Floors</li><li>Tap your name at the top</li><li>Tap Delete account and enter your password</li></ol>
+<h2>Here</h2><form id="f"><label for="n">Username or email</label><input id="n" autocomplete="username" autocapitalize="none" spellcheck="false" required><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required><button id="b">Delete my account</button></form><p id="say" role="status"></p>
+<h2>Forgot your password?</h2><p>Write to <a href="mailto:support@studiopleiades.com">support@studiopleiades.com</a> from the email on your account. We will delete it for you.</p>
+<h2>What gets deleted</h2><p>Your username, email, password and all your published floors, right away. Backups are gone within 14 days.</p><p>Your progress in the game is only on your phone. It goes when you remove the game.</p>
+<p><small>Studio Pleiades. <a href="https://studiopleiades.com/privacy">Privacy</a> · <a href="rules.html">Rules</a> · <a href="delete-account.html">Delete account</a></small></p></main>
+<script>
+const $=i=>document.getElementById(i),api='https://studiopleiades.com/knight-api',say={wrong:'Wrong name or password',slow:'Too many tries. Wait a bit'};let sure=false;
+$('f').oninput=()=>{sure=false;$('b').textContent='Delete my account'};
+$('f').onsubmit=async e=>{e.preventDefault();if(!sure){sure=true;$('b').textContent='Sure? This is forever';return}
+  $('b').disabled=true;$('say').textContent='';const go=async(path,body,token)=>{const r=await(await fetch(api+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body)})).json();if(r.error)throw new Error(r.error);return r};
+  try{const password=$('p').value,me=await go('/login',{who:$('n').value.trim(),password});if(!me.token)throw new Error('verify');await go('/leave',{password},me.token);$('f').remove();$('say').textContent='Your account is deleted.'}
+  catch(x){$('say').textContent=say[x.message]||'That did not work. Write to support@studiopleiades.com';sure=false;$('b').textContent='Delete my account';$('b').disabled=false}};
+</script></body></html>

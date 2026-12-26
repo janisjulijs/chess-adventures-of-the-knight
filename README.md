@@ -10,9 +10,9 @@ On a phone, open the link and add it to your Home Screen. It then works offline.
 
     python3 build.py                 # website and app page
     node src/check-floors.js         # checks that every floor can be won
-    cd android && KEY_PASS=... bash build.sh
+    cd android && KEY=upload.keystore KEY_PASS=... BUNDLETOOL=bundletool.jar bash build.sh   # .aab for Google Play, .apk for testing
 
-The Android build needs `aapt`, `apksigner`, `zipalign`, `dalvik-exchange` and `libandroid-23-java` (Ubuntu packages), and your own signing key as `android/knight.p12`.
+The Android build needs `aapt`, `aapt2`, `apksigner`, `zipalign`, `dalvik-exchange` and `libandroid-23-java` (Ubuntu packages), [bundletool](https://github.com/google/bundletool/releases), and your own upload key (alias `upload`), which never goes in this repository.
 
 ## Custom Floors server
 

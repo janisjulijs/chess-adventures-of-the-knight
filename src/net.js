@@ -10,6 +10,8 @@ function setWho(w){who=w?{token:w.token,name:w.name,admin:w.admin,banned:w.banne
 const whoText=()=>{$('wacct').textContent=who?who.name:'Log in'};
 // Only draw what the game itself could have made
 const sound1=f=>f&&Array.isArray(f.map)&&f.map.length>=3&&f.map.length<=12&&f.map.every(r=>typeof r==='string'&&r.length===f.map[0].length&&r.length<=12&&/^[. #SEcKGHRQP>v<^TBbIMLuU]+$/.test(r))&&f.map.join('').includes('S')&&Array.isArray(f.foes)&&f.foes.length<=MOST&&f.foes.every(q=>/^[prbnqk]$/.test(q[0])&&/^\d+,\d+( \d+,\d+)*( ~)?$/.test(q[1]))&&LANDS[f.land]&&Array.isArray(f.moves);
+// Players this phone doesn't want to see
+let hid=mem.get('hidden',null)||[];const seen=f=>f.mine||!hid.includes(f.by.toLowerCase());function hide(L){hid=L;mem.set('hidden',L)}
 const online=d=>proven(d)&&!!d.web&&d.ready===d.proof.sig&&d.webname===d.name+d.land;
 const times=(n,w)=>`${n} ${n===1?w:w+'s'}`;
 
@@ -17,11 +19,12 @@ const times=(n,w)=>`${n} ${n===1?w:w+'s'}`;
 function tabs2(){const T=[['new','New'],['top','Popular'],...(who?[['mine','Mine']]:[]),...(who&&who.admin?[['reported','Reported']]:[])];if(!T.some(t=>t[0]===web.sort))web.sort='new';$('wtabs').style.setProperty('--n',T.length);$('wtabs').innerHTML=T.map(([k,n])=>`<button role="tab" data-s="${k}" aria-selected="${k===web.sort}">${n}</button>`).join('')}
 function openWeb(again){if(!web)web={sort:'new',q:'',page:0,L:[],more:false};whoText();tabs2();if(!$('web').open)$('web').showModal();if(again!==true||!web.L.length)look2(0);else drawWeb()}
 async function look2(page){const me=++seek1;web.page=page;if(!page){web.L=[];web.more=false}web.busy=true;web.bad='';drawWeb();
-  try{const r=await ask(`/floors?sort=${web.sort}&page=${page}&q=${encodeURIComponent(web.q)}`);if(me!==seek1)return;web.L=[...web.L,...r.floors.filter(f=>sound1(f)&&!web.L.some(q=>q.id===f.id))];web.more=r.more}catch(e){if(me!==seek1)return;web.bad=oops(e);tabs2()}
+  try{const r=await ask(`/floors?sort=${web.sort}&page=${page}&q=${encodeURIComponent(web.q)}`);if(me!==seek1)return;web.L=[...web.L,...r.floors.filter(f=>sound1(f)&&(seen(f)||web.sort==='reported')&&!web.L.some(q=>q.id===f.id))];web.more=r.more}catch(e){if(me!==seek1)return;web.bad=oops(e);tabs2()}
   web.busy=false;drawWeb()}
-const moreBtn=$('wmore');
+const moreBtn=$('wmore'),backBtn=$('wback');
 function drawWeb(){const l=$('wlist'),top=l.scrollTop;l.innerHTML='';for(const f of web.L){const b=document.createElement('button');b.dataset.id=f.id;b.innerHTML=`<img alt=""><b></b><span></span>`;b.querySelector('img').src=f.pic??=thumb(f,f.land);b.querySelector('b').textContent=f.name;const s=b.querySelector('span');s.textContent=f.down?'Hidden':web.sort==='mine'?times(f.plays,'play'):f.by;if(f.down)s.className='gold';l.append(b)}
-  const t=$('wsay');t.hidden=!(web.busy||web.bad||!web.L.length);t.querySelector('p').textContent=web.busy?'Loading':web.bad?web.bad:web.q?'Nothing found':web.sort==='mine'?'Nothing published yet':web.sort==='reported'?'All clear':'Be the first to publish one';t.querySelector('button').hidden=!web.bad;moreBtn.hidden=!web.more||web.busy;l.append(moreBtn);l.scrollTop=top}
+  const t=$('wsay');t.hidden=!(web.busy||web.bad||!web.L.length);t.querySelector('p').textContent=web.busy?'Loading':web.bad?web.bad:web.q?'Nothing found':web.sort==='mine'?'Nothing published yet':web.sort==='reported'?'All clear':'Be the first to publish one';t.querySelector('button').hidden=!web.bad;moreBtn.hidden=!web.more||web.busy;backBtn.hidden=!hid.length||web.busy||web.sort==='mine'||web.sort==='reported';backBtn.textContent=`Show hidden players (${hid.length})`;l.append(moreBtn,backBtn);l.scrollTop=top}
+backBtn.onclick=e=>{e.stopPropagation();hide([]);look2(0)};$('vhide').onclick=()=>{const n=shown.by;hide([...hid,n.toLowerCase()]);$('view').close();web.L=web.L.filter(seen);drawWeb();say2(n+' is hidden')};
 $('mweb').onclick=()=>openWeb();$('wtry').onclick=()=>look2(0);moreBtn.onclick=e=>{e.stopPropagation();look2(web.page+1)};
 $('wtabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;AU.fx('tick');web.sort=b.dataset.s;tabs2();look2(0)};
 let typing=0;$('wq').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{const v=$('wq').value.trim();if(v===web.q)return;web.q=v;if(web.sort!=='top')web.sort='new';tabs2();look2(0)},350)};$('wfind').onsubmit=e=>{e.preventDefault();$('wq').blur()};
@@ -30,12 +33,12 @@ $('wlist').onclick=e=>{const b=e.target.closest('[data-id]');if(b){AU.fx('tick')
 
 // One floor: play it, report it, or take it down
 function seeFloor(f){shown=f;$('vpic').src=f.pic;$('vname').textContent=f.name;$('vby').textContent='by '+f.by;$('vnum').textContent=`Best ${times(f.turns,'turn')} · ${times(f.plays,'play')} · ${times(f.wins,'win')}`;const mod=who&&who.admin&&(web.sort==='reported'||!f.mine);
-  $('vwhy').hidden=!f.why;if(f.why)$('vwhy').textContent=f.why.map(w=>`${{name:'Rude name',drawing:'Rude drawing',other:'Something else'}[w.why]} ${w.n}`).join(' · ')||'No reports left';
-  $('vrep').hidden=f.mine||mod;$('vdel').hidden=!f.mine;$('vdel').textContent='Take down';$('vask').hidden=true;$('vmain').hidden=false;$('vmod').hidden=!mod;$('vban').textContent='Ban player';if(!$('view').open)$('view').showModal();$('vgo').focus()}
+  $('vwhy').hidden=!f.why;if(f.why)$('vwhy').textContent=f.why.map(w=>`${{name:'Rude name',drawing:'Rude drawing',player:'The player',other:'Something else'}[w.why]} ${w.n}`).join(' · ')||'No reports left';
+  $('vrep').hidden=$('vhide').hidden=f.mine||mod;$('vdel').hidden=!f.mine;$('vdel').textContent='Take down';$('vask').hidden=true;$('vmain').hidden=false;$('vmod').hidden=!mod;$('vban').textContent='Ban player';if(!$('view').open)$('view').showModal();$('vgo').focus()}
 $('vgo').onclick=()=>{const f=shown,def={map:f.map,foes:f.foes,par:0};let ok=false;try{ok=proves(def,f.moves)}catch{}if(!ok){say2('This floor is broken');return}$('view').close();$('web').close();go(()=>{trial={web:f,d:{name:f.name,land:f.land},def};start(-1);tell2(false)})};
 const tell2=won=>{const f=trial.web;ask('/played',{id:f.id,won,device}).catch(()=>{})};
 $('vrep').onclick=()=>{$('vmain').hidden=true;$('vask').hidden=false};$('vno').onclick=()=>{$('vmain').hidden=false;$('vask').hidden=true};
-$('vask').onclick=async e=>{const w=e.target.closest('[data-w]');if(!w)return;const f=shown;try{await ask('/report',{id:f.id,why:w.dataset.w,device});$('view').close();web.L=web.L.filter(q=>q!==f);drawWeb();say2('Thanks. We will look at it')}catch(e){say2(oops(e))}};
+$('vask').onclick=async e=>{const w=e.target.closest('[data-w]');if(!w)return;const f=shown;const rep=why=>ask('/report',{id:f.id,why,device});try{await rep(w.dataset.w).catch(e=>{if(e.message==='bad')return rep('other');throw e});$('view').close();web.L=web.L.filter(q=>q!==f);drawWeb();say2('Thanks. We will look at it')}catch(e){say2(oops(e))}};
 async function pull2(act,body,done){const f=shown;try{await ask(act,body);$('view').close();web.L=web.L.filter(q=>q!==f);drawWeb();say2(done)}catch(e){say2(oops(e))}}
 $('vdel').onclick=()=>{if($('vdel').textContent!=='Sure?'){$('vdel').textContent='Sure?';return}const id=shown.id;pull2('/remove',{id},'Taken down').then(()=>{for(const d of mine)if(d.web===id&&!web.L.some(f=>f.id===id)){delete d.web;delete d.ready}store()})};
 $('vok').onclick=()=>pull2('/mod',{id:shown.id,act:'ok'},'Stays up');$('vdown').onclick=()=>pull2('/mod',{id:shown.id,act:'down'},'Removed');

@@ -1,0 +1,11 @@
+{
+  "name": "chess-knight-test",
+  "productName": "Chess Knight TEST VERSION ONLY",
+  "version": "2.7.1",
+  "description": "Chess: Adventures of the Knight - TEST VERSION ONLY",
+  "author": "Studio Pleiades",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "build": "node build.js" },
+  "devDependencies": { "@electron/packager": "^20.3.1", "electron": "^45.8.2" }
+}

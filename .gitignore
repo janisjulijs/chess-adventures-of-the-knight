@@ -6,3 +6,6 @@
 android/out/
 android/assets/
 __pycache__/
+node_modules/
+pc/windows/stage/
+pc/windows/out/

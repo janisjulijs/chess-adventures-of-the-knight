@@ -4,17 +4,13 @@
 <meta property="og:title" content="TEST VERSION ONLY - Chess: Adventures of the Knight"><meta property="og:description" content="PC test version. Not the finished game."><meta property="og:image" content="https://janisjulijs.github.io/chess-adventures-of-the-knight/pc/preview.jpg">
 <style>@font-face{font-family:J;src:local("Jersey 10")}*{box-sizing:border-box}body{margin:0;background:#120d1c;color:#f3ead8;font:18px/1.55 "Nunito Sans",system-ui,sans-serif}
 .test{background:#ff4d7d;color:#1c0a14;font-weight:800;font-size:22px;letter-spacing:.06em;text-align:center;padding:12px 16px}
-main{max-width:760px;margin:auto;padding:28px 20px 60px}h1{font-size:30px;line-height:1.15;margin:0 0 4px}h2{font-size:21px;margin:32px 0 6px;color:#f5c04a}p,li{margin:8px 0}ol{padding-left:22px}
+main{max-width:760px;margin:auto;padding:28px 20px 60px}h1{font-size:30px;line-height:1.15;margin:0 0 4px}h2{font-size:21px;margin:32px 0 6px;color:#f5c04a}p{margin:8px 0}
 img{display:block;width:100%;height:auto;border:3px solid #5f4d74;margin:20px 0}a{color:#ff8fb0}small{color:#b7a8c9}
-.go{display:flex;flex-wrap:wrap;gap:12px}.go a{flex:1 1 240px;padding:15px 18px;text-align:center;font-weight:700;text-decoration:none;background:#4a3a5e;color:#fff}.go a.main{background:#f0b03c;color:#2a1608}.go a:hover{filter:brightness(1.1)}.go a:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important}</style></head>
+.go{display:flex;flex-wrap:wrap;gap:12px}.go a{flex:1 1 240px;padding:15px 18px;text-align:center;font-weight:700;text-decoration:none;background:#4a3a5e;color:#fff}.go a.main{background:#f0b03c;color:#2a1608}.go a:hover{filter:brightness(1.1)}.go a:focus-visible{outline:3px solid #fff;outline-offset:3px}</style></head>
 <body><div class="test">TEST VERSION ONLY</div><main>
 <h1>Chess: Adventures of the Knight</h1><p>For PC. This is not the finished game. Things may break or change.</p>
 <img src="preview.jpg" width="1280" height="900" alt="The main menu of the test version">
-<div class="go"><a class="main" href="play.html">Play in your browser</a><a href="Chess-Knight-TEST-VERSION-ONLY.zip" download>Download</a><a id="win" hidden>Download the Windows app</a></div>
-<h2>If you download it</h2><ol><li>Right-click the zip file and choose Extract All.</li><li>Open the new folder.</li><li>Double-click <b>PLAY - TEST VERSION ONLY</b>.</li></ol>
-<div id="note" hidden><p>For the Windows app, double-click <b>Chess Knight TEST VERSION ONLY</b> instead. Windows may say it doesn't know the app, because test versions aren't signed. Click More info, then Run anyway.</p></div>
-<p>Your progress is saved on your PC only.</p>
+<div class="go"><a class="main" href="play.html">Play in your browser</a></div>
+<p>Your progress is saved in your browser, on this PC only.</p>
 <h2>Found a problem?</h2><p>Write to <a href="mailto:support@studiopleiades.com?subject=PC%20test%20version">support@studiopleiades.com</a>.</p>
-<p><small>Studio Pleiades</small></p></main>
-<script>// The Windows app shows up here by itself once it is posted under Releases
-fetch('https://api.github.com/repos/janisjulijs/chess-adventures-of-the-knight/releases').then(r=>r.ok?r.json():[]).then(l=>{for(const r of l){const f=r.assets.find(a=>a.name==='Chess-Knight-PC-TEST-VERSION-ONLY.zip');if(f){win.href=f.browser_download_url;win.hidden=note.hidden=false;break}}}).catch(()=>{})</script></body></html>
+<p><small>Studio Pleiades</small></p></main></body></html>

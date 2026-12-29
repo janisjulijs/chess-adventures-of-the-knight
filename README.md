@@ -10,12 +10,11 @@ On a phone, open the link and add it to your Home Screen. It then works offline.
 
 **https://janisjulijs.github.io/chess-adventures-of-the-knight/pc/**
 
-Play in the browser or download it. This is not the finished game.
+Play in the browser. This is not the finished game.
 
 ## Build
 
     python3 build.py                 # website, app page and PC test version
-    cd pc/windows && npm install && node build.js   # Windows app, TEST VERSION ONLY
     node src/check-floors.js         # checks that every floor can be won
     cd android && KEY=upload.keystore KEY_PASS=... BUNDLETOOL=bundletool.jar bash build.sh   # .aab for Google Play, .apk for testing
 

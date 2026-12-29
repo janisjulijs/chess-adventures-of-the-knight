@@ -1,5 +1,5 @@
 <style>@media(display-mode:standalone){html,body{height:100vh}}
-#add{position:absolute;left:0;right:0;bottom:100%;margin:0 auto 14px;width:max-content;display:flex;align-items:center;gap:8px;padding:6px 14px 9px;font-size:20px}#add svg{width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:1.4}#add[hidden]{display:none}</style>
+#add{position:absolute;left:0;bottom:100%;margin:0 0 14px;width:max-content;display:flex;align-items:center;gap:8px;padding:6px 14px 9px;font-size:20px}#add svg{width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:1.4}#add[hidden]{display:none}</style>
 <script>{ // Home Screen: works offline, and offers itself for installing
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}

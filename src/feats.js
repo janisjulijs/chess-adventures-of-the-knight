@@ -85,7 +85,9 @@ function poke(X,Y){if(anim||launch||shopOpen())return;const[wx,wy]=toWorld(X,Y),
 const NEWS='2.8.1',APP=0,veteran=!!mem.get('device',null);   // APP: the version number inside the Android app, 0 on the web
 let greeted=false;
 function greet(wait){if(greeted||mem.get('news','')===NEWS||tooOld()){award(wait+600);return}greeted=true;if(!veteran){mem.set('news',NEWS);award(wait+600);return}
-  setTimeout(()=>{if(mode!=='menu'||trip||document.querySelector('dialog[open]')){greeted=false;return}$('nwk').src=picture('knight',use.knight);$('news').showModal();AU.fx('item')},wait)}
+  setTimeout(()=>{if(mode!=='menu'||trip||document.querySelector('dialog[open]')){greeted=false;return}openNews()},wait)}
+function openNews(){$('nwk').src=picture('knight',use.knight);$('news').showModal();AU.fx('item')}
+$('mnew').onclick=()=>{if(!trip&&!document.querySelector('dialog[open]'))openNews()};
 $('news').addEventListener('close',()=>{mem.set('news',NEWS);award(300)});
 const tooOld=()=>APP>0&&mem.get('least',0)>APP;
 function stopOld(){if(!tooOld()||$('old').open)return;for(const d of document.querySelectorAll('dialog[open]'))d.close();$('owk').src=picture('knight',use.knight);$('old').showModal()}

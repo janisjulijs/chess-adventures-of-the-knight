@@ -81,8 +81,8 @@ $('mfeats').onclick=openFeats;
 // A tap on the menu knight
 function poke(X,Y){if(anim||launch||shopOpen())return;const[wx,wy]=toWorld(X,Y),[a,b]=at(...s.k);if(Math.abs(wx-a)>18||wy>b+8||wy<b-50)return;stat.poke++;keepStat();AU.fx('tick');dir=1-dir;for(let i=0;i<8;i++)spark(a+(F()-.5)*18,b-20,(F()-.5)*2,-F()*1.6,18,'#ffffff',1);const p=s;s=copy(s);s.took=s.via=null;anim={p,t:performance.now(),hop:260,wait:false};nextLeap=performance.now()+1500;award(300)}
 
-// ---- Once per update: a word from the maker, for people who have played before. And a stop sign when this version is too old.
-const NEWS='2.8',APP=0,veteran=Object.keys(mem.get('floors',{})||{}).length>0||(mem.get('mine',[])||[]).length>0||mem.get('at',0)>0;   // APP: the version number inside the Android app, 0 on the web
+// ---- Once per update: a word from the maker, for everyone who has opened the game before. And a stop sign when this version is too old.
+const NEWS='2.8.1',APP=0,veteran=!!mem.get('device',null);   // APP: the version number inside the Android app, 0 on the web
 let greeted=false;
 function greet(wait){if(greeted||mem.get('news','')===NEWS||tooOld()){award(wait+600);return}greeted=true;if(!veteran){mem.set('news',NEWS);award(wait+600);return}
   setTimeout(()=>{if(mode!=='menu'||trip||document.querySelector('dialog[open]')){greeted=false;return}$('nwk').src=picture('knight',use.knight);$('news').showModal();AU.fx('item')},wait)}

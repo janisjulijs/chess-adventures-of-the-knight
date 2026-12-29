@@ -80,3 +80,17 @@ $('flist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[k,q
 $('mfeats').onclick=openFeats;
 // A tap on the menu knight
 function poke(X,Y){if(anim||launch||shopOpen())return;const[wx,wy]=toWorld(X,Y),[a,b]=at(...s.k);if(Math.abs(wx-a)>18||wy>b+8||wy<b-50)return;stat.poke++;keepStat();AU.fx('tick');dir=1-dir;for(let i=0;i<8;i++)spark(a+(F()-.5)*18,b-20,(F()-.5)*2,-F()*1.6,18,'#ffffff',1);const p=s;s=copy(s);s.took=s.via=null;anim={p,t:performance.now(),hop:260,wait:false};nextLeap=performance.now()+1500;award(300)}
+
+// ---- Once per update: a word from the maker, for people who have played before. And a stop sign when this version is too old.
+const NEWS='2.8',APP=0,veteran=Object.keys(mem.get('floors',{})||{}).length>0||(mem.get('mine',[])||[]).length>0||mem.get('at',0)>0;   // APP: the version number inside the Android app, 0 on the web
+let greeted=false;
+function greet(wait){if(greeted||mem.get('news','')===NEWS||tooOld()){award(wait+600);return}greeted=true;if(!veteran){mem.set('news',NEWS);award(wait+600);return}
+  setTimeout(()=>{if(mode!=='menu'||trip||document.querySelector('dialog[open]')){greeted=false;return}$('nwk').src=picture('knight',use.knight);$('news').showModal();AU.fx('item')},wait)}
+$('news').addEventListener('close',()=>{mem.set('news',NEWS);award(300)});
+const tooOld=()=>APP>0&&mem.get('least',0)>APP;
+function stopOld(){if(!tooOld()||$('old').open)return;for(const d of document.querySelectorAll('dialog[open]'))d.close();$('owk').src=picture('knight',use.knight);$('old').showModal()}
+$('old').addEventListener('cancel',e=>e.preventDefault());$('old').addEventListener('close',()=>setTimeout(stopOld,50));
+$('oget').onclick=()=>{location.href='https://play.google.com/store/apps/details?id=com.studiopleiades.chessknight'};
+// The oldest version that may still be played is written on the website, so it can be raised once an update is out. No connection: play on.
+async function askLeast(){if(!APP)return;try{const q=await(await fetch('https://janisjulijs.github.io/chess-adventures-of-the-knight/version.json',{cache:'no-store'})).json();if(Number.isInteger(q.least))mem.set('least',q.least)}catch{}stopOld()}
+setTimeout(askLeast,1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)askLeast()});

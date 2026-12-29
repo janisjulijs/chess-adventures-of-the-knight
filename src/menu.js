@@ -5,7 +5,7 @@ let tour=0,nextLeap=0,trip=null,launch=0;
 function menu(){again.clear();dropCoach();if(mode==='game'&&!trial)keep=s.over?null:{room:lvl,acts:[...acts],aided};document.body.classList.remove('shop','edit','trial');trial=draft=null;wear={...use};mode='menu';land=landOf(keep?keep.room:lastRoom());muster(land);document.body.classList.add('menu');document.body.classList.remove('over');
   [lv,s]=load(DIORAMA);hist=[];acts=[];anim=armed=look=tip=null;sel=-1;parts=[];T=[];D={};gate=0;tour=0;dir=0;$('end').hidden=$('ask').hidden=$('win').hidden=true;say('');
   menuText();
-  size();world();home();snap();nextLeap=performance.now()+2600;award(launch?4300:900)}
+  size();world();home();snap();nextLeap=performance.now()+2600;greet(launch?3700:300)}
 function menuText(){$('mfeats').classList.toggle('new',stat.fresh>0)}
 let keep=null;
 function menuTick(now){if(KN.fr&&!calm)KN.n=KN.fr[Math.floor(now/KN.pace)%KN.fr.length];if(mode!=='menu'||anim||now<nextLeap||calm)return;nextLeap=now+1900;const p=s;s=copy(s);s.turn++;s.took=s.via=null;s.k=TOUR[tour++%8];const d=(s.k[0]-p.k[0])-(s.k[1]-p.k[1]);if(d)dir=d>0?0:1;
@@ -19,7 +19,7 @@ $('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>trial?b
 $('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
 $('msnd').onclick=()=>$('snd').click();
 // Android's back button: closes what is open, then goes to the menu, then leaves
-window.gameBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(d){d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='edit'){if(!unpick())leaveEdit();return true}if(trial){backToEdit();return true}if(mode==='game'){go(menu);return true}return false};
+window.gameBack=()=>{const d=[...document.querySelectorAll('dialog[open]')].pop();if(d){if(d.id==='old')return false;d.close();return true}if(trip)return true;if(coach){armed=null;stopCoach();ui();return true}if(armed){armed=null;ui();return true}if(shopOpen()){closeShop();return true}if(mode==='edit'){if(!unpick())leaveEdit();return true}if(trial){backToEdit();return true}if(mode==='game'){go(menu);return true}return false};
 
 // ---- Logo, drawn pixel by pixel. The I in KNIGHT is a sword.
 const GLYPH={K:'####..####|####..####|.##...##..|.##..##...|.##.##....|.####.....|.####.....|.##.##....|.##..##...|.##...##..|####..####|####..####',

@@ -12,7 +12,7 @@ import {DatabaseSync} from 'node:sqlite';
 
 const here = dirname(fileURLToPath(import.meta.url)), env = process.env;
 const DATA = env.KNIGHT_DATA || join(here, 'data'), PORT = +(env.KNIGHT_PORT || 8787);
-const DAY = 864e5, HIDE_AT = 3, PAGE = 24, DEV = (env.KNIGHT_DEV || 'pleiades').toLowerCase();
+const DAY = 864e5, HIDE_AT = 3, PAGE = 24, A_DAY = 10, DEV = (env.KNIGHT_DEV || 'pleiades').toLowerCase();
 mkdirSync(DATA, {recursive: true, mode: 0o700});
 process.umask(0o077);
 const db = new DatabaseSync(join(DATA, 'knight.db'));
@@ -33,13 +33,17 @@ create index if not exists likes_user on likes(user);
 create index if not exists floors_likes on floors(likes desc);
 create index if not exists floors_search on floors(search);
 create trigger if not exists like_in after insert on likes begin update floors set likes=likes+1 where id=new.floor; end;
+create index if not exists log_who on log(who, act, at);
 create trigger if not exists like_out after delete on likes begin update floors set likes=likes-1 where id=old.floor; end;`);
+if (!db.prepare('pragma table_info(plays)').all().some(c => c.name === 'ip')) db.exec(`alter table plays add column ip text not null default ''`);
 try { chmodSync(join(DATA, 'knight.db'), 0o600) } catch {}
 const Q = {}, q = s => Q[s] ??= db.prepare(s), one = (s, ...a) => q(s).get(...a), all = (s, ...a) => q(s).all(...a), run = (s, ...a) => q(s).run(...a);
 const {proves} = new Function(readFileSync(existsSync(join(here, 'engine.js')) ? join(here, 'engine.js') : join(here, '../src/engine.js'), 'utf8') + ';return{proves}')();
 
 class Oops extends Error { constructor(code, status = 400) { super(code); this.status = status } }
 const need = (x, code, status) => { if (!x) throw new Oops(code, status) };
+// Two floors are the same if the ground, the things on it and the enemies with their routes are the same. The order they were put down in doesn't matter.
+const mark = d => sha(JSON.stringify([d.map, d.foes.map(f => f.join(' ')).sort()]));
 const sha = s => createHash('sha256').update(s).digest('hex');
 
 // ---- Passwords: salted scrypt, a few at a time so a flood of logins can't use up the memory
@@ -81,6 +85,8 @@ const text = (v, max) => { need(typeof v === 'string' && v.length <= max, 'bad')
 const goodName = v => { const n = text(v, 40).trim(); need(/^[A-Za-z0-9_]{3,16}$/.test(n), 'name'); need(!rude(n), 'rude'); return n };
 const goodMail = v => { const e = text(v, 200).trim().toLowerCase(); need(e.length < 120 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e), 'email'); return e };
 const goodPass = v => { need(typeof v === 'string' && v.length >= 8 && v.length <= 100, 'pass'); return v };
+// Everything put on the board: enemies, and every square that isn't plain floor, a gap, the start or the exit
+const thingsIn = d => d.foes.length + d.map.join('').replace(/[. SE]/g, '').length;
 function goodFloor(b) {
   const name = text(b.name, 60).replace(/[\s\p{C}]+/gu, ' ').trim(); need(name && [...name].length <= 24, 'title'); need(!rude(name), 'rude');
   const {land, w, h, map, foes, moves} = b, int = (v, a, z) => Number.isInteger(v) && v >= a && v <= z; need(int(land, 0, 9) && int(w, 3, 12) && int(h, 3, 12), 'bad');
@@ -89,33 +95,32 @@ function goodFloor(b) {
   need(Array.isArray(foes) && foes.length <= 14 && foes.every(f => Array.isArray(f) && f.length === 2 && /^[prbnqk]$/.test(f[0]) && typeof f[1] === 'string' && f[1].length < 120 && /^\d{1,2},\d{1,2}( \d{1,2},\d{1,2}){0,14}( ~)?$/.test(f[1]) && f[1].replace(' ~', '').split(' ').every(c => { const [x, y] = c.split(',').map(Number); return x < w && y < h })), 'bad');
   need(Array.isArray(moves) && moves.length > 0 && moves.length <= 400 && moves.every(a => a === 'wait' || Array.isArray(a) && a.length === 2 && int(a[0], 0, 11) && int(a[1], 0, 11)), 'bad');
   const def = {map, foes: foes.map(f => [f[0], f[1]])}; let won = false; try { won = proves(def, moves) } catch {} need(won, 'unproven');
-  return {name, land, w, h, def: JSON.stringify(def), sig: sha(JSON.stringify(def)), turns: moves.length, moves: JSON.stringify(moves)} }
+  return {name, land, w, h, def: JSON.stringify(def), sig: mark(def), things: thingsIn(def), turns: moves.length, moves: JSON.stringify(moves)} }
 
 const open = u => { const t = randomBytes(32).toString('base64url'); run('insert into sessions(hash,user,at) values(?,?,?)', sha(t), u.id, Date.now()); return {token: t, ...face(u)} };
 const face = u => ({name: u.name, admin: !!u.admin, banned: !!u.banned});
 const row = (f, me) => ({id: f.id, name: f.name, by: f.by, land: f.land, w: f.w, h: f.h, ...JSON.parse(f.def), turns: f.turns, moves: JSON.parse(f.moves), plays: f.plays, wins: f.wins, likes: f.likes, dev: f.dev > 0, at: f.at, mine: !!me && f.user === me.id, ...(me ? {liked: !!one('select 1 from likes where floor=? and who=?', f.id, 'u:' + me.id)} : {}), ...(me?.admin ? {reports: f.reports, state: f.state} : {})});
 const LIST = 'select f.*, u.name as by from floors f join users u on u.id=f.user';
+for (const f of all('select id, def, sig from floors')) { const m = mark(JSON.parse(f.def)); if (m !== f.sig) run('update floors set sig=? where id=?', m, f.id) }
 const UP = `f.state in ('new','ok') and u.banned=0`;
 // The sections of Custom Floors: what may be in each, and in what order
 const SORT = {new: ['', 'f.at desc'], top: ['', 'f.plays desc, f.at desc'], liked: [' and f.likes>0', 'f.likes desc, f.plays desc, f.at desc'], dev: [' and f.dev>0', 'f.dev desc']};
-const mineOf = (me, n) => all(LIST + ' where f.user=? order by f.at desc limit ?', me.id, n).map(f => ({...row(f, me), down: f.state === 'down' || f.state === 'held'}));
-const badOf = (me, n) => all(LIST + ` where f.state='held' or (f.state='new' and f.reports>0) order by f.reports desc, f.at desc limit ?`, n).map(f => ({...row(f, me), why: all('select why, count(*) n from reports where floor=? group by why', f.id)}));
+const mineOf = (me, n, from = 0) => all(LIST + ' where f.user=? order by f.at desc, f.id limit ? offset ?', me.id, n, from).map(f => ({...row(f, me), down: f.state === 'down' || f.state === 'held'}));
+const BAD = `(f.state='held' or (f.state='new' and f.reports>0))`;
+const badOf = (me, n, from = 0) => all(LIST + ` where ${BAD} order by f.reports desc, f.at desc, f.id limit ? offset ?`, n, from).map(f => ({...row(f, me), why: all('select why, count(*) n from reports where floor=? group by why', f.id)}));
 // Two floors can't share a name. Capital letters don't make it another name.
 const used = n => !!one(`select 1 from floors where search=? and state<>'down'`, n.toLowerCase());
-const who = (c, b) => c.me ? 'u:' + c.me.id : 'd:' + sha(c.ip + '|' + text(b.device ?? '', 80)).slice(0, 32);
 const signed = c => { need(c.me, 'login', 401); return c.me }, boss = c => { need(c.me?.admin, 'no', 403); return c.me };
 const note = (u, act, what) => run('insert into log(at,who,act,what) values(?,?,?,?)', Date.now(), u, act, what);
 
 const API = {
   'GET /health': () => ({ok: true}),
   'GET /floors': c => { limit('list:' + c.ip, 240, 6e4); const p = c.query, s = (p.get('q') || '').slice(0, 40).toLowerCase().trim(), page = Math.min(200, Math.max(0, p.get('page') | 0)), sort = p.get('sort'), like = '%' + s.replace(/[\\%_]/g, '\\$&') + '%';
-    if (sort === 'mine') return {floors: mineOf(signed(c), 300), more: false};
-    if (sort === 'reported') return {floors: badOf(boss(c), 200), more: false};
-    const [only, order] = SORT[Object.hasOwn(SORT, sort) ? sort : 'new'];
-    const L = all(LIST + ` where ${UP}${only} and (f.search like ? escape '\\' or u.lname like ? escape '\\') order by ${order}, f.id limit ? offset ?`, like, like, PAGE + 1, page * PAGE);
-    return {floors: L.slice(0, PAGE).map(f => row(f, c.me)), more: L.length > PAGE} },
-  'GET /home': c => { limit('list:' + c.ip, 240, 6e4); const part = k => all(LIST + ` where ${UP}${SORT[k][0]} order by ${SORT[k][1]}, f.id limit 24`).map(f => row(f, c.me));
-    return {dev: part('dev'), liked: part('liked'), new: part('new'), mine: c.me ? mineOf(c.me, 24) : [], ...(c.me?.admin ? {reported: badOf(c.me, 24)} : {})} },
+    const out = (n, floors) => ({floors, pages: Math.ceil(n / PAGE), more: (page + 1) * PAGE < n}), from = page * PAGE;
+    if (sort === 'mine') { const me = signed(c); return p.get('all') ? {floors: mineOf(me, 300), pages: 1, more: false} : out(one('select count(*) n from floors where user=?', me.id).n, mineOf(me, PAGE, from)) }
+    if (sort === 'reported') { const me = boss(c); return out(one(`select count(*) n from floors f where ${BAD}`).n, badOf(me, PAGE, from)) }
+    const [only, order] = SORT[Object.hasOwn(SORT, sort) ? sort : 'new'], where = ` where ${UP}${only} and (f.search like ? escape '\\' or u.lname like ? escape '\\')`;
+    return out(one('select count(*) n from floors f join users u on u.id=f.user' + where, like, like).n, all(LIST + where + ` order by ${order}, f.id limit ? offset ?`, like, like, PAGE, from).map(f => row(f, c.me))) },
   'GET /names': c => { limit('name:' + c.ip, 120, 6e4); return {used: (c.query.get('n') || '').slice(0, 600).split('|').slice(0, 12).filter(n => n && used(n.trim()))} },
   'GET /me': c => ({...face(signed(c)), mail: !!MAIL}),
   'POST /signup': async (c, b) => { limit('try:' + c.ip, 30, 36e5); const name = goodName(b.name), email = goodMail(b.email), pass = goodPass(b.password); need(b.agree === true, 'agree');
@@ -133,13 +138,15 @@ const API = {
   'POST /publish': (c, b) => { const me = signed(c); need(!me.banned, 'banned', 403); limit('pub:' + me.id, 40, 36e5); const f = goodFloor(b), old = b.old ? one('select * from floors where id=? and user=?', text(b.old, 60), me.id) : null;
     // a published floor never changes. Versions before 2.8 could edit it: the same floor stays as it is, a changed one becomes a new floor
     const late = !(b.v >= 2); if (late && old && old.sig === f.sig && old.state !== 'down') return {id: old.id};
-    const twin = one('select * from floors where sig=?', f.sig); need(!twin, twin?.state === 'down' ? 'removed' : 'copy'); need(one('select count(*) n from floors where user=? and at>?', me.id, Date.now() - DAY).n < 20, 'slow', 429); need(one('select count(*) n from floors where user=?', me.id).n < 300, 'full');
+    const twin = one('select * from floors where sig=?', f.sig); need(!twin, twin?.state === 'down' ? 'removed' : 'copy'); need(late || f.things >= Math.max(f.w, f.h), 'few'); need(Math.max(one('select count(*) n from floors where user=? and at>?', me.id, Date.now() - DAY).n, one(`select count(*) n from log where who=? and act='post' and at>?`, me.id, Date.now() - DAY).n) < A_DAY, late ? 'slow' : 'daily', 429); need(one('select count(*) n from floors where user=?', me.id).n < 300, 'full');
     need(!old || old.state !== 'down', 'removed'); if (late) { const base = f.name.replace(/ \d+$/, ''); for (let n = 2; used(f.name); n++) f.name = [...base].slice(0, 23 - String(n).length).join('').trim() + ' ' + n } need(!used(f.name), 'named');
-    const id = randomBytes(9).toString('base64url'); run('insert into floors(id,user,name,search,land,w,h,def,sig,turns,moves,state,at) values(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, me.id, f.name, f.name.toLowerCase(), f.land, f.w, f.h, f.def, f.sig, f.turns, f.moves, old?.state === 'held' ? 'held' : 'new', Date.now());
+    const id = randomBytes(9).toString('base64url'); run('insert into floors(id,user,name,search,land,w,h,def,sig,turns,moves,state,at) values(?,?,?,?,?,?,?,?,?,?,?,?,?)', id, me.id, f.name, f.name.toLowerCase(), f.land, f.w, f.h, f.def, f.sig, f.turns, f.moves, old?.state === 'held' ? 'held' : 'new', Date.now()); note(me.id, 'post', id);   // deleting a floor doesn't give the day's turn back
     return {id} },
   'POST /remove': (c, b) => { const me = signed(c), f = one('select * from floors where id=? and user=?', text(b.id, 60), me.id); need(f, 'gone', 404); if (f.state !== 'down') run('delete from floors where id=?', f.id); return {} },
-  'POST /played': (c, b) => { limit('play:' + c.ip, 240, 36e5); const f = one(`select id from floors where id=? and state in ('new','ok')`, text(b.id, 60)); if (!f) return {}; const w = who(c, b), won = b.won === true ? 1 : 0, p = one('select won from plays where floor=? and who=?', f.id, w);
-    if (!p) { run('insert into plays(floor,who,won) values(?,?,?)', f.id, w, won); run('update floors set plays=plays+1, wins=wins+? where id=?', won, f.id) } else if (won && !p.won) { run('update plays set won=1 where floor=? and who=?', f.id, w); run('update floors set wins=wins+1 where id=?', f.id) } return {} },
+  // One play and one win per player, however often they play. Without an account the phone is the player, and one address counts as ten at most.
+  'POST /played': (c, b) => { limit('play:' + c.ip, 240, 36e5); const f = one(`select id from floors where id=? and state in ('new','ok')`, text(b.id, 60)); if (!f) return {}; const phone = 'd:' + sha('play' + text(b.device ?? '', 80)).slice(0, 32), w = c.me ? 'u:' + c.me.id : phone, ip = sha('p' + c.ip).slice(0, 32), won = b.won === true ? 1 : 0;
+    const p = one('select who, won from plays where floor=? and who in (?,?) order by won desc', f.id, w, phone);
+    if (!p) { if (!c.me && one(`select count(*) n from plays where floor=? and ip=? and who like 'd:%'`, f.id, ip).n >= 10) return {}; run('insert into plays(floor,who,won,ip) values(?,?,?,?)', f.id, w, won, ip); run('update floors set plays=plays+1, wins=wins+? where id=?', won, f.id) } else if (won && !p.won) { run('update plays set won=1 where floor=? and who=?', f.id, p.who); run('update floors set wins=wins+1 where id=?', f.id) } return {} },
   // A like, or taking it back. Without an account it belongs to the phone, and one address can't give a floor more than five.
   'POST /like': (c, b) => { limit('like:' + c.ip, 120, 36e5); const f = one(LIST + ` where f.id=? and ${UP}`, text(b.id, 60)); need(f, 'gone', 404); const me = c.me; need(!me?.banned, 'banned', 403); need(!me || f.user !== me.id, 'own'); need(/^[a-z0-9]{12,60}$/.test(text(b.device ?? '', 80)), 'bad');
     const phone = 'd:' + sha('like' + b.device).slice(0, 32), w = me ? 'u:' + me.id : phone, ip = sha('l' + c.ip).slice(0, 32), dev = me?.lname === DEV;

@@ -9,6 +9,8 @@ let turnd={'>v<^':0,Bb:0,uU:0};
 const famOf=c=>FAM.find(f=>f.includes(c)),clone=o=>JSON.parse(JSON.stringify(o));
 const defOf=d=>({map:d.map,foes:d.foes.map(f=>[f.t,f.p.map(q=>q.join()).join(' ')+(f.p.length>2&&!f.loop?' ~':'')])});
 const sigOf=d=>JSON.stringify(defOf(d));
+// A floor needs as many objects as its longest side before it can be published. Plain floor, gaps, the start and the exit don't count.
+const short=d=>Math.max(0,Math.max(d.w,d.h)-d.foes.length-d.map.join('').replace(/[. SE]/g,'').length),moreOf=d=>`Add ${short(d)} more object${short(d)===1?'':'s'}`;
 const proven=d=>!!d.proof&&d.proof.sig===sigOf(d);
 const ready=d=>proven(d)&&d.ready===d.proof.sig;
 const store=()=>{mem.set('mine',mine);if(JSON.stringify(mem.get('mine',null))!==JSON.stringify(mine))say('Storage is full',0)};
@@ -109,8 +111,8 @@ const ICO={};const icoOf=c=>ICO[land+wear.board+wear.knight+c]??=tileIcon(c),foe
 function palette(){$('etabs').innerHTML=Object.keys(GROUPS).map(g=>`<button role="tab" data-g="${g}" aria-selected="${g===group}">${g}</button>`).join('');const L=GROUPS[group],foe=group==='Enemies',p=$('epal');p.style.setProperty('--n',Math.ceil(L.length/2));p.style.setProperty('--m',L.length);
   p.innerHTML=L.map(f=>{const c=foe?f:f[turnd[f]||0];return`<button data-c="${c}" aria-pressed="${tool.c===c&&(tool.kind==='foe')===foe}"><img alt="" draggable="false" src="${foe?foeIco(c):icoOf(c)}"><b>${foe?FOES[f]:LABEL[f]}</b></button>`}).join('')}
 const tipNow=()=>{const f=picked();if(routing)return f&&f.p.length>2?'Tap the start to make a loop':'Tap or draw its path';if(chosen){if(f)return TIP['f'+f.t];const c=cell(draft,...chosen.at);return c==='S'?'Drag the knight to move him':TIP[famOf(c)]}return TIP[tool.kind==='foe'?'f'+tool.c:famOf(tool.c)]};
-function panel(){$('enm').textContent=draft.name;$('eundo').disabled=!past.length;$('eredo').disabled=!future.length;$('etip').textContent=tipNow();const w=missing(draft),t=think;$('ewin').textContent=w||(proven(draft)?'Finished':!t?'':t.par?`Can be won in ${t.par}`:t.par===0?"Can't be won":t.lost?'':'Checking');$('ewin').dataset.k=w||t&&t.par===0&&!proven(draft)?'bad':proven(draft)||t&&t.par?'good':'';
-  $('esub').classList.toggle('locked',!proven(draft));$('esub').textContent='Publish';bubble()}
+function panel(){$('enm').textContent=draft.name;$('eundo').disabled=!past.length;$('eredo').disabled=!future.length;$('etip').textContent=tipNow();const w=missing(draft),t=think;$('ewin').textContent=w||(proven(draft)?short(draft)?moreOf(draft):'Finished':!t?'':t.par?`Can be won in ${t.par}`:t.par===0?"Can't be won":t.lost?'':'Checking');$('ewin').dataset.k=w||proven(draft)&&short(draft)||t&&t.par===0&&!proven(draft)?'bad':proven(draft)||t&&t.par?'good':'';
+  $('esub').classList.toggle('locked',!proven(draft)||short(draft)>0);$('esub').textContent='Publish';bubble()}
 // The little menu over a chosen thing
 function bubble(){const b=$('ebub'),f=picked(),c=chosen&&!f?cell(draft,...chosen.at):'';const K=!chosen||carry?[]:routing?[['done','Done']]:f?[...(f.t==='q'?[]:[['route','Route']]),['del','Remove']]:c==='S'?[]:[...(famOf(c).length>1?[['turn','>v<^'.includes(c)?'Turn':'Flip']]:[]),['del','Remove']];
   const k=K.join();b.hidden=!K.length;if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=K.map(([i,n])=>`<button class="act ${i==='del'?'':'go'}" data-a="${i}">${n}</button>`).join('')}}
@@ -154,7 +156,7 @@ const asDraft=f=>({id:Date.now().toString(36)+Math.floor(F()*1e4).toString(36),n
 const asWeb=d=>({id:d.web,name:d.name,by:who?who.name:'you',w:d.w,h:d.h,land:d.land,...defOf(d),turns:d.proof?d.proof.turns:0,moves:d.proof?d.proof.moves:[],mine:true});
 const inUse=n=>[...mine,...(posted||[])].some(q=>q.name.toLowerCase()===n.toLowerCase());
 function next1(name){const b=name.replace(/ \d+$/,'');let n=2,o;do o=b.slice(0,23-(n+'').length).trim()+' '+n++;while(inUse(o));return o}
-function openMine(){drawMine();if(!$('mine').open)$('mine').showModal();if(who&&!posted)ask('/floors?sort=mine').then(q=>{posted=take(q.floors,true);if($('mine').open)drawMine()}).catch(()=>{})}
+function openMine(){drawMine();if(!$('mine').open)$('mine').showModal();if(who&&!posted)ask('/floors?sort=mine&all=1').then(q=>{posted=take(q.floors,true);if($('mine').open)drawMine()}).catch(()=>{})}
 function drawMine(){const l=$('mlist'),top=l.scrollTop,h=t=>{const e=document.createElement('h3');e.textContent=t;return e};l.innerHTML='';const P=posted||[],on=[...P,...mine.filter(d=>d.web&&!P.some(q=>q.id===d.web)).map(asWeb)],add=document.createElement('button');
   add.dataset.new=1;add.innerHTML='<b class="plus">+</b><b>New</b>';if(on.length)l.append(h('Not published'));l.append(add);
   for(const d of mine.filter(d=>!d.web).sort((a,b)=>(b.edited||0)-(a.edited||0))){const b=document.createElement('button');b.dataset.id=d.id;b.innerHTML=`<img alt="" src="${thumb(defOf(d),d.land)}"><b></b><span>${proven(d)?'Finished':'Draft'}</span>`;b.querySelector('b').textContent=d.name;l.append(b)}

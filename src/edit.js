@@ -110,7 +110,7 @@ function palette(){$('etabs').innerHTML=Object.keys(GROUPS).map(g=>`<button role
   p.innerHTML=L.map(f=>{const c=foe?f:f[turnd[f]||0];return`<button data-c="${c}" aria-pressed="${tool.c===c&&(tool.kind==='foe')===foe}"><img alt="" draggable="false" src="${foe?foeIco(c):icoOf(c)}"><b>${foe?FOES[f]:LABEL[f]}</b></button>`}).join('')}
 const tipNow=()=>{const f=picked();if(routing)return f&&f.p.length>2?'Tap the start to make a loop':'Tap or draw its path';if(chosen){if(f)return TIP['f'+f.t];const c=cell(draft,...chosen.at);return c==='S'?'Drag the knight to move him':TIP[famOf(c)]}return TIP[tool.kind==='foe'?'f'+tool.c:famOf(tool.c)]};
 function panel(){$('enm').textContent=draft.name;$('eundo').disabled=!past.length;$('eredo').disabled=!future.length;$('etip').textContent=tipNow();const w=missing(draft),t=think;$('ewin').textContent=w||(proven(draft)?'Finished':!t?'':t.par?`Can be won in ${t.par}`:t.par===0?"Can't be won":t.lost?'':'Checking');$('ewin').dataset.k=w||t&&t.par===0&&!proven(draft)?'bad':proven(draft)||t&&t.par?'good':'';
-  $('esub').classList.toggle('locked',!proven(draft));$('esub').textContent=online(draft)?'Online':draft.busy?'...':'Publish';bubble()}
+  $('esub').classList.toggle('locked',!proven(draft));$('esub').textContent='Publish';bubble()}
 // The little menu over a chosen thing
 function bubble(){const b=$('ebub'),f=picked(),c=chosen&&!f?cell(draft,...chosen.at):'';const K=!chosen||carry?[]:routing?[['done','Done']]:f?[...(f.t==='q'?[]:[['route','Route']]),['del','Remove']]:c==='S'?[]:[...(famOf(c).length>1?[['turn','>v<^'.includes(c)?'Turn':'Flip']]:[]),['del','Remove']];
   const k=K.join();b.hidden=!K.length;if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=K.map(([i,n])=>`<button class="act ${i==='del'?'':'go'}" data-a="${i}">${n}</button>`).join('')}}
@@ -138,30 +138,48 @@ $('eback').onclick=()=>leaveEdit();const leaveEdit=()=>go(()=>{menu();openMine()
 function missing(d){if(!seek(d,'E').length&&!d.foes.some(f=>f.t==='k'))return'Add an exit or a king';if(seek(d,'P').length===1)return'Portals need two';if(seek(d,'G').length&&!seek(d,'K').length&&!seek(d,'E').length&&!d.foes.some(f=>f.t==='k'))return'Add a key';return''}
 function tryOut(d){const m=missing(d);if(m){say(m,2200);AU.fx('tick');return}go(()=>{trial={d,def:{...defOf(d),par:0}};start(-1)})}
 $('eplay').onclick=()=>{unpick();tryOut(draft)};$('enm').onclick=()=>$('eset').click();
-$('esub').onclick=()=>{if(!proven(draft)){say('Finish it first',2000);AU.fx('tick');return}submit(draft);panel()};
+$('esub').onclick=()=>{if(!proven(draft)){say('Finish it first',2000);AU.fx('tick');return}const d=draft;submit(d,()=>{if(mode==='edit'&&draft===d)go(()=>{menu();openMine();say2('Published!')});else say2('Published!')})};
 // What a server will receive
-const parcel=d=>({v:1,name:d.name,land:d.land,w:d.w,h:d.h,...defOf(d),turns:d.proof.turns,moves:d.proof.moves});
+const parcel=d=>({v:2,name:d.name,land:d.land,w:d.w,h:d.h,...defOf(d),turns:d.proof.turns,moves:d.proof.moves});
 function finished(){if(trial.web){tell2(true);return}const d=trial.d,sig=JSON.stringify({map:trial.def.map,foes:trial.def.foes});if(sig!==sigOf(d)||!proves(trial.def,acts))return;if(!proven(d)||s.turn<d.proof.turns){d.proof={sig,turns:s.turn,moves:clone(acts)};store()}}
+const endText=()=>{const w=trial.web,o=!w&&online(trial.d);$('wn').textContent=w?w.mine&&trial.from==='mine'?'My floors':'More floors':o?'Published':'Publish';$('wn').disabled=o;$('ww').textContent=w?'Main menu':o?'My floors':'Edit'};
+$('wl').onclick=()=>{const f=trial&&trial.web;if(f)like(f,()=>{if(trial&&trial.web===f)heart($('wl'),f)})};
 function trialWin(){const w=$('win'),d=trial.d;$('wt').innerHTML=[...(trial.web?'Floor cleared!':'Finished!')].map((c,i)=>`<i style="animation-delay:${(calm?0:.5+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',trial.web?'Floor cleared!':'Finished!');$('wk').src=picture('knight',wear.knight);
-  $('wc').innerHTML=`<li class="on neu" style="animation-delay:.9s"><b>${s.turn}</b><span>${s.turn===1?'turn':'turns'}</span></li>`+(trial.web?`<li class="${s.turn<=trial.web.turns?'on neu':'on'}" style="animation-delay:1.1s"><b>${trial.web.turns}</b><span>maker's best</span></li>`:'');$('purse').hidden=true;$('conf').innerHTML='';$('wn').textContent=trial.web?'More floors':online(d)?'Online':'Publish';$('wn').disabled=!trial.web&&online(d);$('ww').textContent=trial.web?'Main menu':'Edit';w.style.animationDelay=(calm?0:.35)+'s';w.hidden=true;void w.offsetWidth;w.hidden=false}
+  $('wc').innerHTML=`<li class="on neu" style="animation-delay:.9s"><b>${s.turn}</b><span>${s.turn===1?'turn':'turns'}</span></li>`+(trial.web?`<li class="${s.turn<=trial.web.turns?'on neu':'on'}" style="animation-delay:1.1s"><b>${trial.web.turns}</b><span>maker's best</span></li>`:'');$('purse').hidden=true;$('conf').innerHTML='';if(trial.web){const f=trial.web;beat[f.id]=1;mem.set('beat',beat);$('wl').hidden=f.mine;heart($('wl'),f)}else $('wl').hidden=true;w.classList.toggle('four',!$('wl').hidden);endText();w.style.animationDelay=(calm?0:.35)+'s';w.hidden=true;void w.offsetWidth;w.hidden=false}
 
 // ---- My levels, and the sheet that sets name, size and look
-function openMine(){$('mlist').innerHTML=`<button data-new="1"><b class="plus">+</b><b>New</b></button>`;for(const d of[...mine].sort((a,b)=>(b.edited||0)-(a.edited||0))){const b=document.createElement('button');b.dataset.id=d.id;b.innerHTML=`<img alt="" src="${thumb(defOf(d),d.land)}"><b></b><span class="${online(d)?'gold':''}">${online(d)?'Online':proven(d)?'Finished':'Draft'}</span>`;b.querySelector('b').textContent=d.name;$('mlist').append(b)}
-  if(!$('mine').open)$('mine').showModal()}
-$('mlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;AU.fx('tick');if(b.dataset.new){sheet(null);return}const d=mine.find(q=>q.id===b.dataset.id);$('mine').close();go(()=>edit(d))};
+// Two parts: what you are still making, and what is published. Published floors can be played, copied or deleted.
+let posted=null;
+const asDraft=f=>({id:Date.now().toString(36)+Math.floor(F()*1e4).toString(36),name:next1(f.name),w:f.w,h:f.h,land:f.land,map:[...f.map],foes:f.foes.map(([t,q])=>{const far=q.endsWith(' ~'),p=q.replace(' ~','').split(' ').map(c=>c.split(',').map(Number));return{t,p,loop:p.length>2&&!far}}),edited:Date.now()});
+const asWeb=d=>({id:d.web,name:d.name,by:who?who.name:'you',w:d.w,h:d.h,land:d.land,...defOf(d),turns:d.proof?d.proof.turns:0,moves:d.proof?d.proof.moves:[],mine:true});
+const inUse=n=>[...mine,...(posted||[])].some(q=>q.name.toLowerCase()===n.toLowerCase());
+function next1(name){const b=name.replace(/ \d+$/,'');let n=2,o;do o=b.slice(0,23-(n+'').length).trim()+' '+n++;while(inUse(o));return o}
+function openMine(){drawMine();if(!$('mine').open)$('mine').showModal();if(who&&!posted)ask('/floors?sort=mine').then(q=>{posted=take(q.floors,true);if($('mine').open)drawMine()}).catch(()=>{})}
+function drawMine(){const l=$('mlist'),top=l.scrollTop,h=t=>{const e=document.createElement('h3');e.textContent=t;return e};l.innerHTML='';const P=posted||[],on=[...P,...mine.filter(d=>d.web&&!P.some(q=>q.id===d.web)).map(asWeb)],add=document.createElement('button');
+  add.dataset.new=1;add.innerHTML='<b class="plus">+</b><b>New</b>';if(on.length)l.append(h('Not published'));l.append(add);
+  for(const d of mine.filter(d=>!d.web).sort((a,b)=>(b.edited||0)-(a.edited||0))){const b=document.createElement('button');b.dataset.id=d.id;b.innerHTML=`<img alt="" src="${thumb(defOf(d),d.land)}"><b></b><span>${proven(d)?'Finished':'Draft'}</span>`;b.querySelector('b').textContent=d.name;l.append(b)}
+  if(on.length)l.append(h('Published'),...on.map(f=>{const b=card(f);delete b.dataset.id;b.dataset.web=f.id;return b}));l.shown=on;l.scrollTop=top}
+$('mlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;AU.fx('tick');if(b.dataset.new){sheet(null);return}if(b.dataset.web){seeFloor($('mlist').shown.find(f=>f.id===b.dataset.web),'mine');return}const d=mine.find(q=>q.id===b.dataset.id);$('mine').close();go(()=>edit(d))};
 $('mmine').onclick=openMine;
 let form=null;
-function sheet(d){let n=mine.length+1;while(mine.some(q=>q.name===`My floor ${n}`))n++;form=d?{d,name:d.name,w:d.w,h:d.h,land:d.land}:{d:null,name:`My floor ${n}`,w:SIZE0,h:SIZE0,land:0};
-  $('ftitle').textContent=d?'Setup':'New floor';$('fname').value=form.name;$('fgo').textContent=d?'Done':'Create';$('fdel').hidden=$('fcopy').hidden=!d;$('fdel').textContent='Delete';
+// Names for new floors: two words that fit the game, and not one that is already published
+const WORDS=['Silent Frozen Broken Hidden Golden Crimson Hollow Midnight Crooked Forgotten Sunken Burning Velvet Ivory Ebony Marble Rusty Lonely Sleepy Winding Shattered Secret Misty Moonlit Ancient Twisted Wandering Stubborn Clever Hungry Restless Lucky Dusty Gilded Haunted Whispering Quiet Sly Narrow Checkered Royal Copper Silver Amber Scarlet Starlit Stormy Thorny Icy Echoing Endless Tiny Fallen Floating Tilted Bold Patient Cursed Enchanted Emerald','Gambit Knight Rook Bishop Pawn Queen King Castle Tower Gate Stairway Hall Vault Cellar Courtyard Maze Bridge Passage Chamber Corridor Garden Throne Crown Lantern Torch Key Lever Portal Hourglass Mirror Shrine Drum Leap Fork Pin Check Endgame Opening Riddle Trap Detour Shortcut Escape Waltz Crossing Spiral Keep Dungeon Library Attic Balcony Moat Drawbridge Clock Bell Chessboard Stable Horseshoe Saddle Gallop'].map(w=>w.split(' '));
+const any=L=>L[Math.floor(Math.random()*L.length)];
+function names(n){const o=[];for(let i=0;i<99&&o.length<n;i++){const q=any(WORDS[0])+' '+any(WORDS[1]);if(!inUse(q)&&!o.includes(q))o.push(q)}return o}
+// Shows a name at once and swaps it if the server says it is taken
+function deal(box){const L=names(8);box.value=L[0];ask('/names?n='+encodeURIComponent(L.join('|'))).then(q=>{const free=L.find(n=>!q.used.includes(n));if(box.value===L[0]&&free)box.value=free}).catch(()=>{});return L[0]}
+function sheet(d){form=d?{d,name:d.name,w:d.w,h:d.h,land:d.land}:{d:null,name:'',w:SIZE0,h:SIZE0,land:0};
+  $('ftitle').textContent=d?'Setup':'New floor';if(d)$('fname').value=form.name;else form.name=deal($('fname'));$('fgo').textContent=d?'Done':'Create';$('fdel').hidden=$('fcopy').hidden=!d;$('fdel').textContent='Delete';
   $('flook').innerHTML=LANDS.map((l,i)=>`<button type="button" data-l="${i}"><i style="background:linear-gradient(135deg,${l.lite} 50%,${l.dark} 50%)"></i>${l.name}</button>`).join('');fill();$('sheet').showModal();$('fgo').focus()}
 function fill(){for(const k of['w','h']){$('f'+k).textContent=form[k];$('f'+k+'0').disabled=form[k]<=SIDE[0];$('f'+k+'1').disabled=form[k]>=SIDE[1]}for(const b of $('flook').children)b.setAttribute('aria-pressed',+b.dataset.l===form.land)}
 for(const k of['w','h'])for(const v of[0,1])$('f'+k+v).onclick=()=>{form[k]=cl(form[k]+(v?1:-1),...SIDE);fill();AU.fx('tick')};
 $('flook').onclick=e=>{const b=e.target.closest('button');if(b){form.land=+b.dataset.l;fill();AU.fx('tick')}};
+$('fdice').onclick=()=>{AU.fx('tick');deal($('fname'))};
 $('fgo').onclick=e=>{e.preventDefault();const f=form,name=$('fname').value.replace(/\s+/g,' ').trim().slice(0,24)||f.name;$('sheet').close();
   if(!f.d){const d=fresh(name,f.w,f.h,f.land);d.edited=Date.now();mine=[...mine,d];store();$('mine').close();go(()=>edit(d));return}
   const d=f.d;d.name=name;const look1=d.land!==f.land;d.land=f.land;if(look1){land=d.land;muster(land);palette()}
   if(f.w!==d.w||f.h!==d.h){change(q=>resize(q,f.w,f.h),true)}else{store();redraw(look1)}};
 $('fdel').onclick=()=>{if($('fdel').textContent!=='Sure?'){$('fdel').textContent='Sure?';return}mine=mine.filter(q=>q!==form.d);store();$('sheet').close();leaveEdit()};
-$('fcopy').onclick=()=>{const c=clone(form.d);c.id=Date.now().toString(36);c.name=(c.name.slice(0,19)+' copy');c.edited=Date.now();delete c.ready;delete c.web;mine=[...mine,c];store();$('sheet').close();go(()=>edit(c))};
+$('fcopy').onclick=()=>{const c=clone(form.d);c.id=Date.now().toString(36);c.name=next1(c.name);c.edited=Date.now();delete c.ready;delete c.web;mine=[...mine,c];store();$('sheet').close();go(()=>edit(c))};
 $('eset').onclick=()=>{unpick();sheet(draft)};
 function editKey(e){const k=e.key;if(k.startsWith('Arrow')){e.preventDefault();ecur=ecur||[...s.k];const v={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[k];ecur=[cl(ecur[0]+v[0],0,draft.w-1),cl(ecur[1]+v[1],0,draft.h-1)];skey=''}else if(k==='Enter'&&ecur&&e.target.tagName!=='BUTTON')useTool(ecur);else if(k==='z'||k==='u')unedit();else if(k==='y')reedit();else if(k==='Escape')unpick()}

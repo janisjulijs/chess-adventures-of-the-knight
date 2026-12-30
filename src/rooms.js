@@ -125,7 +125,7 @@ const ROOMS=[
 // ---- Limited Time events. Each brings its own floors, kept beside the 120 under names like winter0, so nothing about the tower changes.
 // from and to are in UTC. all: the prize for finishing every floor, fast: for doing each in the fewest turns.
 const BETA=false;
-const EVENTS=[{id:'winter',name:'Winter',land:5,from:Date.UTC(2027,0,15),to:Date.UTC(2027,2,1),all:['board','winter'],fast:['knight','snowman'],floors:[
+const EVENTS=[{id:'winter',name:'Winter',land:5,from:Date.UTC(2027,0,15),to:Date.UTC(2027,2,1),all:['board','winter'],fast:['knight','stag'],floors:[
 {"par":4,"map":[".  ..","S.. #",".###.","#....","..E.."],"storm":{"every":3,"dirs":">"},"foes":[["p","2,1 1,1"]]},
 {"par":6,"map":[".S ..","#... ","..# #",".... ","...E ","   .#"],"storm":{"every":3,"dirs":"v"},"foes":[["r","2,3 2,4"]]},
 {"par":6,"map":["S...#..",".......","......."," ..# .."," ... ..",".....E."," #    ."],"storm":{"every":3,"dirs":"><"},"foes":[["r","6,2 6,1"],["r","3,5 3,4"]]},

@@ -190,11 +190,11 @@ const ARMIES=[
  deco:(s,t,e,top)=>{for(const d of[-1,1])for(let i=0;i<13;i++)for(let j=0;j<4-i*.27;j++)behind(s,d*(3+j+i*.22),(t==='r'?top-1:e+4)+i,j===1&&i<9?'#ffcf4a':j?'#34304e':'#232038');
   for(const d of[-1,1])for(let i=0;i<11;i++)for(let j=0;j<3+i*.3;j++)behind(s,d*(6+j),e+2-i,i%3===2?'#2f8fc4':'#ffcf4a');s.px(-1,e-5,3,2,'#4fd8c8',.3)}}];
 // ---- Event prizes. They can't be bought.
-HORSES.snowman={name:'Snowman',event:'winter',price:0,w:'#f2f8ff',mane:['#ffffff','#cfe8fb','#a3cdf0'],trim:'#e23b4e',ghost:'205,235,255',dust:['#ffffff','#cfe8fb'],shape:'curl',fx:'flakes',frames:6,pace:150,
- pat:(x,y)=>{if(y>25&&y<30)return(((x+y)%6)+6)%6<2?'#ffd7dc':'#e23b4e';if(Math.hypot(x-15.5,y-20)<1.3||Math.hypot(x-13.5,y-32)<1.2)return'#2a2236';return vn(x*.28+3,y*.26)>.62?'#d6e8f8':rnd(x*5.3+y*9.1)>.985?['#ffffff',.6]:null},
- extra:px=>{for(let i=0;i<8;i++)px(28+i,13+Math.round(i*.35),1,Math.max(1,4-Math.floor(i/2)),i%3===2?'#d9641e':'#ff8a2e');px(28,13,5,1,'#ffb06a');
-  for(const[o,l]of[[-4,-1],[2,1]]){for(let i=0;i<9;i++)px(Math.round(13+o+l*i*.45),-i,i<5?2:1,1,i%3?'#7a4a2c':'#96603a');for(let i=0;i<4;i++){px(Math.round(13+o+l*(2+i)),-4-i*.5,1,1,'#7a4a2c');px(Math.round(13+o-l*(i*.6-1)),-5-i,1,1,'#96603a')}}
-  const w=PH/6*6.283;for(let i=0;i<11;i++){const y=28+i*.75+Math.sin(w+i*.55)*1.5;px(Math.round(8-i),Math.round(y),2,4,i%4<2?'#e23b4e':'#ffd7dc');if(i>8)px(Math.round(8-i),Math.round(y)+4,1,2,'#b8283a')}}};
+HORSES.stag={name:'Winter stag',event:'winter',price:0,w:'#dfe9f7',mane:['#2b4c8c','#4f7fc8','#1c3263'],trim:'#8fe6ff',ghost:'175,225,255',dust:['#ffffff','#bfe6ff'],eye:'#8ff4ff',shape:'crest',fx:'flakes',frames:8,pace:140,
+ pat:(x,y)=>{if(x>26&&y>14)return'#2b3a5e';if(y>17&&x<20){const r=vn(x*.5,y*.35);return r>.55?'#ffffff':r<.32?'#b9cbe6':'#eef5ff'}return Math.hypot(((x+30)%7)-3,((y+4)%7)-3)<1.1&&y<17&&x<18?'#ffffff':vn(x*.2+2,y*.3)>.64?'#c3d3ea':null},
+ extra:px=>{const g=i=>.45+.5*Math.max(0,Math.sin(PH*.785-i*.5)),B=(x0,y0,x1,y1,w,o,c)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*1.3);for(let i=0;i<=n;i++){const t=i/n;px(Math.round(x0+(x1-x0)*t),Math.round((y0+(y1-y0)*t)*.84),w,1,c||(t>.75?'#ffffff':t>.4?'#bff2ff':'#7fcdf2'),g(o+t*3))}};
+  B(10,-1,5,-7,2,0,'#5a9ad0');B(5,-7,6,-14,1,1,'#7fb4dc');B(8,-4,2,-5,1,1,'#7fb4dc');
+  B(15,0,14,-6,3,0);B(14,-6,18,-12,2,1);B(18,-12,17,-15,1,3);B(14,-5,9,-9,2,1);B(9,-9,9,-14,1,2);B(16,-9,22,-10,1,2);B(22,-10,24,-13,1,3);B(12,-8,13,-13,1,2)}};
 BOARDS.winter={name:'Fresh snow',event:'winter',price:0,shine:.34,lite:'#f3f8ff',dark:'#3a6fae',sl:['#c4d8ee','#2f5c96'],sr:['#9db9d8','#234877'],under:['#34588a','#223f68'],deep:'#081428',pil:['#ffffff','#cfe2f6','#93b4d8'],fx:'snow',
  tex:(u,v,X,Y,l,s,top)=>{const e=big(u,v),r=Math.hypot(u,v),a=Math.atan2(v,u);
   if(l){const n=vn(u*3.4+s,v*3.4);if(rnd(s*1.9)>.62)for(const[cu,cv]of[[-.16,.14],[.02,-.02],[.2,-.18]]){const q=Math.hypot(u-cu,(v-cv));if(q<.075&&!(Math.abs(u-cu+(v-cv))<.018))return[q>.055?'#ffffff':'#b4cbe6',0,(u-cu)*3]}

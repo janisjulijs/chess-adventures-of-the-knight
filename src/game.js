@@ -72,8 +72,9 @@ function fillMap(){const f=front();$('tomenu').hidden=mode==='menu';for(const b 
     return head+`<button data-i="${i}" aria-label="Floor ${i+1}" class="${i===f&&!won[i]?'now':''}" ${i===(mode==='menu'?f:lvl)?'aria-current="true" autofocus':''}><img alt="" src="${floorPic(i)}"><b>${i+1}</b>${pay(i)}</button>`}).join('')}
 const timeLeft=e=>{const h=Math.max(0,e.to-Date.now())/36e5;return h>=48?`${Math.floor(h/24)} days left`:h>=2?`${Math.floor(h)} hours left`:'Ends soon'};
 function eventCard(e){const n=e.floors.length,d=doneIn(e),q=e.floors.filter((_,i)=>won[e.id+i]<=ROOMS[e.id+i].par).length;
-  const prize=([k,id],have,txt)=>`<div class="prize ${have>=n?'got':''}"><img alt="" src="${picture(k,id)}"><b>${KINDS[k][id].name}</b><span>${txt}</span><u><s style="width:${have/n*100}%"></s></u><small>${have>=n?'Yours':`${have} / ${n}`}</small></div>`;
-  return`<section class="event" style="--a:${LANDS[e.land].dark};--b:${LANDS[e.land].deep}"><h3>${e.name}<small>${timeLeft(e)}</small></h3><div class="prizes">${prize(e.all,d,'Clear all floors')}${prize(e.fast,q,'Fewest turns on all')}</div></section>`+
+  // One stamp per floor, so you can see which ones are still missing
+  const row=([k,id],have,ok,txt)=>{const mine=own[k].includes(id);return`<div class="prize ${mine?'got':''}"><button type="button" data-p="${k},${id}" aria-label="${KINDS[k][id].name}"><img alt="" src="${picture(k,id)}"></button><div><b>${KINDS[k][id].name}</b><span>${mine?'Yours. Tap to use it':txt}</span><ol>${e.floors.map((_,i)=>`<li class="${ok(e.id+i)?'on':''}">${i+1}</li>`).join('')}</ol></div></div>`};
+  return`<section class="event" style="--a:${LANDS[e.land].dark};--b:${LANDS[e.land].deep}"><h3>${e.name}<small>${timeLeft(e)}</small></h3>${row(e.all,d,i=>won[i],'Clear every floor')}${row(e.fast,q,i=>won[i]<=ROOMS[i].par,'Clear every floor in the fewest turns')}</section>`+
     e.floors.map((_,i)=>{const id=e.id+i,cur=mode==='game'&&id===lvl;return openIn(e,i)?`<button data-i="${id}" aria-label="${floorName(id)}" ${cur?'aria-current="true"':''}><img alt="" src="${floorPic(id)}"><b>${i+1}</b>${pay(id)}</button>`:`<button disabled class="shut" aria-label="${floorName(id)}, locked">${LOCK}<b>${i+1}</b></button>`}).join('')}
 $('mtabs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===mtab)return;mtab=b.dataset.t;fillMap();$('list').scrollTop=0;AU.fx('tick')};
 // The blizzard's clock: which way it blows and how many turns are left
@@ -137,7 +138,7 @@ function hint(){if(s.over||anim||trial)return;aided=true;armed=null;const r=solv
 $('snd').onclick=()=>{sound((AU.mode+1)%3);AU.fx('tick')};$('undo').onclick=undo;$('again').onclick=()=>start(lvl);$('hint').onclick=hint;$('plaque').onclick=()=>openMap();
 $('centre').onclick=()=>{home()};$('turnit').onclick=()=>{if(!anim)act('wait')};$('keep').onclick=()=>{armed=null;ui()};
 $('bag').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.id.slice(5);if(k==='glass')arm();};
-$('list').onclick=e=>{const b=e.target.closest('button');if(b){$('map').close();keep=null;go(()=>start(ROOMS[b.dataset.i]&&eventOf(b.dataset.i)?b.dataset.i:+b.dataset.i))}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.p){const[k,q]=b.dataset.p.split(','),show=()=>{openShop(k);dress(k,q);trying=q;stock();$('shelf').scrollTop=0};$('map').close();AU.fx('tick');mode==='menu'?show():go(()=>{menu();show()});return}if(b){$('map').close();keep=null;go(()=>start(ROOMS[b.dataset.i]&&eventOf(b.dataset.i)?b.dataset.i:+b.dataset.i))}};
 $('e1').onclick=undo;$('e2').onclick=()=>start(lvl);
 
 // ---- World art

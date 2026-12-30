@@ -1328,7 +1328,7 @@ function dress(kind,id){wear={...wear,[kind]:id};if(kind==='knight'){KN=liven(ho
 
 // ---- Ambience, a little of it every frame
 const F=()=>Math.random();
-function mote(o){if(!calm&&parts.length<420)parts.push({a:0,b:0,g:0,w:1,e:1,l:100,sw:0,ph:F()*6,...o})}
+function mote(o){if(!calm&&parts.length<640)parts.push({a:0,b:0,g:0,w:1,e:1,l:100,sw:0,ph:F()*6,...o})}
 const anyTile=()=>{for(let i=0;i<9;i++){const x=Math.floor(F()*lv.w),y=Math.floor(F()*lv.h);if(!solid(lv,s,x,y))return at(x+(F()-.5)*.7,y+(F()-.5)*.7)}return at(...s.k)};
 function ambient(now){if(calm)return;const id=wear.board==='dungeon'?['crypt','flood','ember','sky','royal','aurora','clock','jungle','void','desert'][land]:BOARDS[wear.board].fx,c=p=>F()<p,X=()=>F()*Ww,Y=()=>F()*Wh;
   // torches throw embers everywhere, and moths visit them in friendlier places
@@ -1365,7 +1365,7 @@ function comet(){const x=F()*Ww*.7,y=F()*Wh*.3;for(let i=0;i<14;i++)mote({x:x-i*
 function glint(c){const[x,y]=anyTile();mote({x,y,l:22,star:1,c})}
 function gusts(){if(calm)return;for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++){const d=WIND[tile(lv,x,y)];if(d&&F()<.09){const[a,b]=at(x-d[0]*.4+(F()-.5)*.5*Math.abs(d[1]),y-d[1]*.4+(F()-.5)*.5*Math.abs(d[0]));mote({x:a,y:b-2-F()*8,a:(d[0]-d[1])*.8,b:(d[0]+d[1])*.4,l:34,c:'#e4f0ff'})}}}
 // The gust itself: snow streaming across the whole board
-function snowGust(d){if(calm)return;const a=(d[0]-d[1]),b=(d[0]+d[1])*.5;for(let i=0;i<170;i++){const v=4+F()*4,x=F()*Ww*1.3-Ww*.15,y=F()*Wh*1.3-Wh*.15;for(let k=0;k<(F()>.6?3:1);k++)mote({x:x-a*k*3-a*60,y:y-b*k*3-b*60,a:a*v,b:b*v,l:24+F()*22,e:0,w:F()>.6?2:1,c:k?'#cfe6f7':'#ffffff'})}cam.vx+=a*26;cam.vy+=b*26}
+function snowGust(d){if(calm)return;const a=(d[0]-d[1]),b=(d[0]+d[1])*.5;for(let i=0;i<190;i++){const v=3+F()*4,x=F()*Ww*1.3-Ww*.15,y=F()*Wh*1.3-Wh*.15;for(let k=0,n=1+Math.floor(F()*4);k<n;k++)mote({x:x-a*k*4-a*50,y:y-b*k*4-b*50,a:a*v,b:b*v,l:26+F()*22,w:k?2:3,c:k?'#cfe9fb':'#ffffff'})}cam.vx+=a*26;cam.vy+=b*26}
 function moths(L,now){const id=wear.board;if(calm||!(id==='wood'||id==='dungeon'&&land===0||id==='garden'))return;fires.slice(0,2).forEach((f,i)=>{if(lit[i]<.5)return;const[a,b]=at(...f),t=now/420+i*4,x=Math.round(a+Math.cos(t)*13+Math.sin(t*2.3)*4),y=Math.round(b-34+Math.sin(t*1.7)*7),up=Math.floor(now/70)%2;R(L,'#e9dcc0',enc(0,.6,60),x-2,y-up,2,1);R(L,'#e9dcc0',enc(0,.6,60),x+1,y-up,2,1);R(L,'#8a7a66',enc(0,.6,60),x,y,1,2)})}
 function drawPart(L,o){const x=Math.round(o.x),y=Math.round(o.y),m=o.e?glow(1):enc(0,.5,30);if(o.star){const k=o.l>15?22-o.l:o.l>7?6:o.l,n=Math.min(4,Math.ceil(k/2));R(L,o.c,m,x-n,y,n*2+1,1);R(L,o.c,m,x,y-n,1,n*2+1);return}
   if(o.ringy){const r=o.ringy;R(L,o.c,m,x-r+1,y-r,r*2-1,1);R(L,o.c,m,x-r+1,y+r,r*2-1,1);R(L,o.c,m,x-r,y-r+1,1,r*2-1);R(L,o.c,m,x+r,y-r+1,1,r*2-1);return}

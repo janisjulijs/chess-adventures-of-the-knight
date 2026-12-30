@@ -651,7 +651,8 @@ const DRUM=[13,10].map((H,low)=>{const s=new Sprite(48,42,24,28),W='#b93a2c',G='
 const BOWL=new Sprite(24,24,12,20).lathe([[0,3.5,'#4a4156'],[2,2.2,'#4a4156'],[5,2.4,'#4a4156'],[7,6,'#6a5d78'],[10,8,'#6a5d78'],[10,6.2,'#ff8a2e']]).done();
 // Lever, thrown left or right
 const LEVER=[-1,1].map(d=>{const s=new Sprite(34,34,17,28);s.lathe([[0,6,'#4a5a66'],[2.5,6,'#4a5a66'],[3.5,4,'#7f95a0'],[5,3,'#7f95a0']]);for(let i=0;i<13;i++)s.px(Math.round(d*i*.62)-1,5+i,2,1,i%4===3?'#8fa3ad':'#c9d6dc');s.ball(Math.round(d*8.4),19,3,'#5ff0c0',.95);return s.done()});
-// ---- Sound. Everything is synthesised live: ten looping tunes, one per setting, and all effects.
+// ---- Sound. Everything is synthesised: ten looping tunes, one per setting, and all effects.
+// The tunes are rendered a few bars ahead, away from the live sound, and then played back as one recording each. Playing every note live was too much for slower phones.
 const N2={C:0,D:2,E:4,F:5,G:7,A:9,B:11},midi=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return N2[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12*(+m[3]+1)},hz=m=>440*2**((m-69)/12);
 const bars=t=>t.split('|').map(b=>b.trim().split(' ').map(q=>{const[n,l]=q.split(':');return[n==='-'?null:midi(n),+l]}));
 const TUNES=[
@@ -687,14 +688,16 @@ const TUNES=[
  b:bars('E6:4 B5:2 G#5:2|C6:3 B5:1 A5:4|B5:2 C6:1 B5:1 G#5:4|A5:2 F5:2 D5:4|E6:2 D6:1 C6:1 A5:4|C6:2 A5:2 F5:4|D6:1 C6:1 B5:1 A5:1 F5:4|G#5:3 F5:1 E5:4')}];
 // eight-bar sections: which layers play
 const FORM=['ah','ahB','ahBMd','aBNd','phb','ahBMdp','aBNdp','ph'];
+const TAIL=2.6; // seconds a few bars ring on into the next ones
 class Synth{
-  constructor(c){this.c=c;const g=(v,to)=>{const n=c.createGain();n.gain.value=v;n.connect(to);return n};
-    const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=5;lim.connect(c.destination);this.out=g(.85,lim);
-    this.mf=c.createBiquadFilter();this.mf.type='lowpass';this.mf.frequency.value=9000;this.mf.connect(this.out);this.music=g(.95,this.mf);this.fx=g(.8,this.out);
-    const len=c.sampleRate*1.7|0,ir=c.createBuffer(2,len,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);let lp=0;for(let i=0;i<len;i++){lp+=((Math.random()*2-1)-lp)*.35;d[i]=lp*Math.pow(1-i/len,3)}}
-    const cv=c.createConvolver();cv.buffer=ir;const wet=g(.55,this.out);cv.connect(wet);this.rev=g(1,cv);
-    const dl=c.createDelay(1);dl.delayTime.value=.42;const fb=g(.32,dl),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1700;dl.connect(lp);lp.connect(fb);const dw=g(.3,this.music);lp.connect(dw);this.del=g(1,dl);
-    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;this.noise=nb}
+  constructor(c,tape){this.c=c;const g=(v,to)=>{const n=c.createGain();n.gain.value=v;n.connect(to);return n};
+    if(tape){this.out=g(1,c.destination);this.music=g(1,this.out);this.fx=this.music} // tape: only the music, dry, for rendering ahead
+    else{const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=5;lim.connect(c.destination);this.out=g(.85,lim);
+      this.mf=c.createBiquadFilter();this.mf.type='lowpass';this.mf.frequency.value=9000;this.mf.connect(this.out);this.music=g(.95,this.mf);this.fx=g(.8,this.out)}
+    const R=c.sampleRate,K=Synth.kept[R]||(Synth.kept[R]=(()=>{const len=R*1.7|0,ir=c.createBuffer(2,len,R);for(let k=0;k<2;k++){const d=ir.getChannelData(k);let lp=0;for(let i=0;i<len;i++){lp+=((Math.random()*2-1)-lp)*.35;d[i]=lp*Math.pow(1-i/len,3)}}
+      const nb=c.createBuffer(1,R,R),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;return{ir,nb}})());
+    const cv=c.createConvolver();cv.buffer=K.ir;const wet=g(.55,this.out);cv.connect(wet);this.rev=g(1,cv);this.noise=K.nb;
+    const dl=c.createDelay(1);dl.delayTime.value=.42;const fb=g(.32,dl),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1700;dl.connect(lp);lp.connect(fb);const dw=g(.3,this.music);lp.connect(dw);this.del=g(1,dl)}
   env(t,a,peak,d,to,rev=0,del=0){const g=this.c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(to);for(const[v,n]of[[rev,this.rev],[del,this.del]])if(v){const s=this.c.createGain();s.gain.value=v;g.connect(s);s.connect(n)}return g}
   osc(type,f,t,d,to,det=0){const o=this.c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=det;o.connect(to);o.start(t);o.stop(t+d+.05);return o}
   lp(f0,f1,t,d,to,type='lowpass',q=1){const f=this.c.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);f.connect(to);return f}
@@ -738,10 +741,17 @@ class Synth{
     if(k==='tick')this.hiss(t,.03,2400,1800,.12,F)}
   reedFx(m,t,d){const e=this.env(t,.01,.16,d,this.fx,.5),f=this.lp(1500,500,t,d,e);this.osc('square',hz(m),t,d,f);this.osc('sawtooth',hz(m)/2,t,d,f)}
 }
-const AU={s:null,n:0,at:0,land:-1,mode:0,
-  wake(){if(this.mode>1)return;if(!this.s){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{this.s=new Synth(new C({latencyHint:'interactive'}))}catch{return}setInterval(()=>this.pump(),120)}if(this.s.c.state!=='running'&&!document.hidden)this.s.c.resume().catch(()=>{})},
-  pump(){const s=this.s;if(!s||s.c.state!=='running'||this.mode)return;const now=s.c.currentTime;const l=land;if(l!==this.land){this.land=l;this.n=0;this.at=Math.max(this.at,now+.1)}if(this.at<now)this.at=now+.08;while(this.at<now+.5)this.at+=s.bar(TUNES[l],this.n++,this.at)},
-  fx(k){if(mode==='menu'&&!['tick','ignite','buy','coin'].includes(k))return;if(this.mode<2&&this.s&&this.s.c.state==='running')this.s.sfx(k)},
+Synth.kept={};
+const AU={s:null,n:0,at:0,land:-1,mode:0,busy:false,on:[],last:{},
+  wake(){if(this.mode>1)return;if(!this.s){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{this.s=new Synth(new C({latencyHint:'balanced'}))}catch{return}setInterval(()=>this.pump(),250)}if(this.s.c.state!=='running'&&!document.hidden)this.s.c.resume().catch(()=>{})},
+  // Keeps a few bars ready ahead of what is playing
+  pump(){const s=this.s;if(!s||s.c.state!=='running'||this.mode)return;const now=s.c.currentTime;
+    if(land!==this.land){this.land=land;this.n=0;this.at=now+.1;for(const q of this.on){q.g.gain.cancelScheduledValues(now);q.g.gain.setTargetAtTime(0,now,.12);try{q.b.stop(now+.8)}catch{}}this.on=[]}
+    if(this.busy||this.at>now+14)return;this.busy=true;const l=this.land,k=this.n?4:2;
+    this.tape(TUNES[l],this.n,k).then(([buf,len])=>{this.busy=false;if(l!==this.land||this.mode)return;const t=Math.max(this.at,s.c.currentTime+.05),b=s.c.createBufferSource(),g=s.c.createGain();b.buffer=buf;b.connect(g);g.connect(s.music);b.start(t);const q={b,g};this.on.push(q);b.onended=()=>{g.disconnect();this.on=this.on.filter(o=>o!==q)};this.at=t+len;this.n+=k},()=>{this.mode=1;this.busy=false})},
+  async tape(tune,n,k){const L=60/tune.bpm/2*tune.beats,R=Math.min(32000,this.s.c.sampleRate),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(2,Math.ceil((L*k+TAIL)*R),R),y=new Synth(c,true);for(let i=0;i<k;i++)y.bar(tune,n+i,i*L);
+    y.out.gain.setValueAtTime(1,L*k+TAIL-.4);y.out.gain.linearRampToValueAtTime(0,L*k+TAIL-.02);return[await c.startRendering(),L*k]},
+  fx(k){if(mode==='menu'&&!['tick','ignite','buy','coin'].includes(k))return;if(this.mode>1||!this.s||this.s.c.state!=='running')return;const t=this.s.c.currentTime;if(t-(this.last[k]??-9)<.06)return;this.last[k]=t;this.s.sfx(k)},
   set(m){this.mode=m;if(this.s){const t=this.s.c.currentTime;this.s.music.gain.setTargetAtTime(m?0:.95,t,.08);if(m>1)this.s.c.suspend();else this.wake()}else this.wake()},
   hush(on){if(this.s)this.s.mf.frequency.setTargetAtTime(on?420:9000,this.s.c.currentTime,.15)}};
 document.addEventListener('visibilitychange',()=>{if(!AU.s)return;document.hidden?AU.s.c.suspend():AU.mode<2&&AU.wake()});

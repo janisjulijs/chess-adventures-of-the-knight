@@ -15,7 +15,7 @@ function go(fn){if(trip)return;if(calm){fn();return}trip={t:performance.now(),fn
 function travel(now){if(!trip)return;const e=now-trip.t;if(trip.fn){fx.wipe=Math.min(1,e/420);if(e>=470){const f=trip.fn;trip.fn=null;f();trip.t=performance.now();document.body.classList.remove('trip')}}else{fx.wipe=1-Math.min(1,Math.max(0,e-60)/560);if(e>640){fx.wipe=0;trip=null}}}
 const backToEdit=()=>{const t=trial;go(()=>{if(!t.web&&!online(t.d)){edit(t.d,true);return}menu();t.web&&t.from!=='mine'?openWeb(true):openMine()})};
 function play(){const k=keep||{room:lastRoom(),acts:[]};keep=null;go(()=>{start(ROOMS[k.room]?k.room:0,k.acts);aided=!!k.aided})}
-$('play').onclick=play;$('mrooms').onclick=openMap;$('home').onclick=()=>trial?backToEdit():go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
+$('play').onclick=play;$('mrooms').onclick=()=>openMap('floors');$('home').onclick=()=>trial?backToEdit():go(menu);$('tomenu').onclick=()=>{$('map').close();if(mode==='game')go(menu)};
 $('learn').onclick=()=>{for(const i of['first','enemies','take','b','H','glass','now'])again.add(i);keep=null;go(()=>start(0))};
 $('msnd').onclick=()=>$('snd').click();
 // Android's back button: closes what is open, then goes to the menu, then leaves
@@ -50,7 +50,7 @@ function party(){const r=ROOMS[lvl],mine=s,w=$('win'),g=gain||{clear:0,fast:0},b
   const title=s.turn<=r.par?'Perfect!':'Floor cleared!';$('wt').innerHTML=[...title].map((c,i)=>`<i style="animation-delay:${(d+i*.045).toFixed(2)}s">${c===' '?'&nbsp;':c}</i>`).join('');$('wt').setAttribute('aria-label',title);$('wk').src=picture('knight',wear.knight);
   const card=(on,neu,amt,txt,del)=>`<li class="${on?'on':'off'} ${neu?'neu':''}" style="animation-delay:${d+del}s"><i class="coin"></i>${neu||!on?`<b>+${amt}</b>`:''}<span>${txt}</span></li>`;
   $('wc').innerHTML=card(true,g.clear,CLEAR,'Cleared',.55)+card(best,g.fast,FAST,`${r.par} turns`,.85);
-  $('purse').hidden=false;$('wn').disabled=false;$('ww').textContent='Main menu';$('wn').textContent=n<0?'Floors':n<lvl?`Floor ${n+1}`:'Next floor';
+  $('purse').hidden=false;$('wn').disabled=false;$('ww').textContent='Main menu';$('wn').textContent=n<0?'Floors':eventOf(n)?nth(n)<nth(lvl)?floorName(n):'Next floor':n<lvl?`Floor ${n+1}`:'Next floor';
   $('conf').innerHTML=calm?'':Array.from({length:g.clear||g.fast?46:18},(_,i)=>`<i style="left:${(F()*100).toFixed(1)}%;background:${pick(['#ffcf5a','#ff6f86','#7fe0ff','#b48bff','#8ce08a','#fff3d0'],F())};width:${6+Math.floor(F()*3)*3}px;height:${6+Math.floor(F()*2)*3}px;animation-delay:${(d+F()*1.3).toFixed(2)}s;animation-duration:${(2.2+F()*1.8).toFixed(2)}s;--x:${((F()-.5)*160).toFixed(0)}px"></i>`).join('');
   w.style.animationDelay=(calm?0:.35)+'s';w.hidden=true;void w.offsetWidth;w.hidden=false;
   const sum=g.clear+g.fast,at0=cash-sum;$('wp').textContent=at0;const later=(f,t)=>setTimeout(()=>{if(s===mine&&!w.hidden)f()},calm?0:t*1000);

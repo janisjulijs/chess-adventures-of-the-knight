@@ -122,7 +122,25 @@ const ROOMS=[
 {par:13,map:["S..  .P.","...  ...",".#.  L#L","...  ...",".P.  ...",".#.  ..E"],foes:[["r","6,3 5,3"],["b","0,4 1,3 2,2 ~"],["n","5,4 7,3 6,1 ~"]]},
 {par:9,map:["S..  ..",".#...#.",".......","..#.#.L","..L....",".#...#.","..   .."],foes:[["k","5,4 6,5"],["r","4,2 6,2"],["q","3,4"],["b","4,4 3,3 2,2 ~"]]}];
 // The rooms are split into settings with their own colours, abyss and music.
-const landOf=i=>Math.floor(i/12);
+// ---- Limited Time events. Each brings its own floors, kept beside the 120 under names like winter0, so nothing about the tower changes.
+// from and to are in UTC. all: the prize for finishing every floor, fast: for doing each in the fewest turns.
+const BETA=false;
+const EVENTS=[{id:'winter',name:'Winter',land:5,from:Date.UTC(2027,0,15),to:Date.UTC(2027,2,1),all:['board','winter'],fast:['knight','snowman'],floors:[
+{"par":4,"map":[".  ..","S.. #",".###.","#....","..E.."],"storm":{"every":3,"dirs":">"},"foes":[["p","2,1 1,1"]]},
+{"par":6,"map":[".S ..","#... ","..# #",".... ","...E ","   .#"],"storm":{"every":3,"dirs":"v"},"foes":[["r","2,3 2,4"]]},
+{"par":6,"map":["S...#..",".......","......."," ..# .."," ... ..",".....E."," #    ."],"storm":{"every":3,"dirs":"><"},"foes":[["r","6,2 6,1"],["r","3,5 3,4"]]},
+{"par":6,"map":["..... ",".S... ","..  #.","......","..... ",".....E","...   "],"storm":{"every":3,"dirs":"v>"},"foes":[["b","5,2 4,3"],["r","2,6 2,5"]]},
+{"par":6,"map":["S.... "," .....","... ..","..... ","..#.c ","....  ","...#..","....#E"],"storm":{"every":3,"dirs":">v<^"},"foes":[["b","4,1 5,2"],["b","2,6 3,5"],["r","4,4 3,4"]]},
+{"par":9,"map":["#...  I",".S....I","..... ."," .....#"," .I#..E","....I.."],"storm":{"every":3,"dirs":"^"},"foes":[["p","1,5 0,5"],["p","2,1 2,0"],["r","4,2 4,3 4,4 ~"]]},
+{"par":8,"map":[" ...#.. ",".S.#....","....... ","... ... ","......# "," ......."," . ...E.","........"],"storm":{"every":2,"dirs":"<v"},"foes":[["r","4,6 4,7"],["r","5,6 5,7"],["r","1,5 1,6 1,7 ~"]]},
+{"par":9,"map":[" ......","S....# ","..#...."," ..G...","K......",".#... .",".... .."," ...#.E"],"storm":{"every":3,"dirs":"<v>^"},"foes":[["r","2,0 1,0"],["r","5,4 5,3 5,2 ~"],["b","5,7 6,6"]]},
+{"par":10,"map":["SI ..c ",".......","c. ...."," ......",".I....c","....c# ","....#. ","...#..E"],"storm":{"every":2,"dirs":">v<^"},"foes":[["p","4,1 5,1 6,1 ~"],["p","2,1 3,1"],["b","0,2 1,1"]]},
+{"par":12,"map":["........","S..G....","..... ..","....#...","........","....#.#.",".K... ..","... ..#E"],"storm":{"every":2,"dirs":"<v>^"},"foes":[["b","7,1 6,0"],["b","4,1 5,0"],["n","0,0 1,2"]]}]}];
+for(const e of EVENTS)e.floors.forEach((f,i)=>{ROOMS[e.id+i]=f});
+const eventOf=i=>typeof i==='string'?EVENTS.find(e=>i.startsWith(e.id)&&ROOMS[i]):undefined,nth=i=>{const e=eventOf(i);return e?+i.slice(e.id.length):+i};
+const live=e=>BETA||Date.now()>=e.from&&Date.now()<e.to;
+const floorName=i=>{const e=eventOf(i);return e?`${e.name} ${nth(i)+1}`:`Floor ${i+1}`};
+const landOf=i=>{const e=eventOf(i);return e?e.land:Math.floor(i/12)};
 // Where each floor of the 84-floor game sits now, for saves made before
 const MOVED=[0,1,2,8,5,6,7,11,12,13,14,16,17,22,15,23,24,28,26,25,27,33,32,35,36,39,43,38,44,40,45,37,41,47,48,52,54,50,53,49,56,57,51,59,60,66,63,64,67,61,65,71,72,73,76,77,80,82,74,83,84,88,89,86,92,90,85,95,96,97,101,98,102,106,99,107,108,109,110,111,118,116,112,119];
 const LANDS=[

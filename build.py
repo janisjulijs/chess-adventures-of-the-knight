@@ -16,6 +16,10 @@ assert page.count(',APP=0,') == 1
 os.makedirs(os.path.join(root, 'android/assets'), exist_ok=True)
 open(os.path.join(root, 'android/assets/index.html'), 'w', encoding='utf-8').write(page.replace(',APP=0,', f',APP={number},'))
 open(os.path.join(root, 'pc/game.html'), 'w', encoding='utf-8').write(page)
+# The Beta page: event always open, and its own saves so it never touches the real game
+assert page.count('const BETA=false;') == 1 and page.count("'aotk-'") == 2
+os.makedirs(os.path.join(root, 'beta'), exist_ok=True)
+open(os.path.join(root, 'beta/game.html'), 'w', encoding='utf-8').write(page.replace('const BETA=false;', 'const BETA=true;').replace("'aotk-'", "'aotkb-'"))
 VIEW = '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">'
 assert VIEW in page
 page = page.replace(VIEW, read('src/web-head.html').rstrip()).replace('</body></html>', read('src/web-foot.html').rstrip())

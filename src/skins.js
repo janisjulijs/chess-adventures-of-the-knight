@@ -189,6 +189,19 @@ const ARMIES=[
  pat:(x,y)=>y===4||y>7&&y<18&&y%4===1?'#ffcf4a':y>7&&y<18&&y%4===2?'#2f8fc4':null,
  deco:(s,t,e,top)=>{for(const d of[-1,1])for(let i=0;i<13;i++)for(let j=0;j<4-i*.27;j++)behind(s,d*(3+j+i*.22),(t==='r'?top-1:e+4)+i,j===1&&i<9?'#ffcf4a':j?'#34304e':'#232038');
   for(const d of[-1,1])for(let i=0;i<11;i++)for(let j=0;j<3+i*.3;j++)behind(s,d*(6+j),e+2-i,i%3===2?'#2f8fc4':'#ffcf4a');s.px(-1,e-5,3,2,'#4fd8c8',.3)}}];
+// ---- Event prizes. They can't be bought.
+HORSES.snowman={name:'Snowman',event:'winter',price:0,w:'#f2f8ff',mane:['#ffffff','#cfe8fb','#a3cdf0'],trim:'#e23b4e',ghost:'205,235,255',dust:['#ffffff','#cfe8fb'],shape:'curl',fx:'flakes',frames:6,pace:150,
+ pat:(x,y)=>{if(y>25&&y<30)return(((x+y)%6)+6)%6<2?'#ffd7dc':'#e23b4e';if(Math.hypot(x-15.5,y-20)<1.3||Math.hypot(x-13.5,y-32)<1.2)return'#2a2236';return vn(x*.28+3,y*.26)>.62?'#d6e8f8':rnd(x*5.3+y*9.1)>.985?['#ffffff',.6]:null},
+ extra:px=>{for(let i=0;i<8;i++)px(28+i,13+Math.round(i*.35),1,Math.max(1,4-Math.floor(i/2)),i%3===2?'#d9641e':'#ff8a2e');px(28,13,5,1,'#ffb06a');
+  for(const[o,l]of[[-4,-1],[2,1]]){for(let i=0;i<9;i++)px(Math.round(13+o+l*i*.45),-i,i<5?2:1,1,i%3?'#7a4a2c':'#96603a');for(let i=0;i<4;i++){px(Math.round(13+o+l*(2+i)),-4-i*.5,1,1,'#7a4a2c');px(Math.round(13+o-l*(i*.6-1)),-5-i,1,1,'#96603a')}}
+  const w=PH/6*6.283;for(let i=0;i<11;i++){const y=28+i*.75+Math.sin(w+i*.55)*1.5;px(Math.round(8-i),Math.round(y),2,4,i%4<2?'#e23b4e':'#ffd7dc');if(i>8)px(Math.round(8-i),Math.round(y)+4,1,2,'#b8283a')}}};
+BOARDS.winter={name:'Fresh snow',event:'winter',price:0,shine:.34,lite:'#f3f8ff',dark:'#3a6fae',sl:['#c4d8ee','#2f5c96'],sr:['#9db9d8','#234877'],under:['#34588a','#223f68'],deep:'#081428',pil:['#ffffff','#cfe2f6','#93b4d8'],fx:'snow',
+ tex:(u,v,X,Y,l,s,top)=>{const e=big(u,v),r=Math.hypot(u,v),a=Math.atan2(v,u);
+  if(l){const n=vn(u*3.4+s,v*3.4);if(rnd(s*1.9)>.62)for(const[cu,cv]of[[-.16,.14],[.02,-.02],[.2,-.18]]){const q=Math.hypot(u-cu,(v-cv));if(q<.075&&!(Math.abs(u-cu+(v-cv))<.018))return[q>.055?'#ffffff':'#b4cbe6',0,(u-cu)*3]}
+   if(rnd(X*3.1+Y*17.3+s)>.985)return['#ffffff',.55,0];return[n>.62?'#ffffff':n<.34?mix(top,'#a9c6e6',.45):top,0,(n-.5)*.7]}
+  const k=Math.abs(((a/6.283*6+rnd(s)*.0+12)%1)-.5)*2,arm=(1-k)*r;if(r<.31&&(arm<.022||r>.12&&r<.3&&Math.abs((r%.085)-.04-arm*.9)<.014&&arm<.075)||r<.045)return['#e8f8ff',.42,0];
+  if(e>.41)return[mix(top,'#ffffff',.55+vn(u*9+s,v*9)*.35),0,0];const c=line(u,v,s,2);return[c<.009?'#8fc4ee':mix(top,'#1c4680',vn(u*2.4+s,v*2.4)*.6),0,0]},
+ side:(i,j,sd,s,l)=>{const d=4+Math.floor(vn(i*.36+s,2)*5),ic=rnd(Math.floor(i/3)*7.7+s+sd),h=d+(ic>.45?Math.floor(ic*11)-Math.abs(i%3-1)*3:0);if(j<d)return[mix('#ffffff','#a9c4e4',(sd?.32:.06)+(j===d-1?.22:0)),0];if(j<h)return[i%3===1?'#e6f8ff':'#a5d8f6',.12];return null}};
 const KINDS={knight:HORSES,board:BOARDS},BASE={knight:'squire',board:'dungeon'},EACH=Object.keys(KINDS);
 const CAMP={};function armyOf(n){if(CAMP[n])return CAMP[n];const o=ARMIES[n],A={s:{},g:{}};for(const t of'pbrqk')A.s[t]=piece(t,undefined,undefined,o);A.s.n=horse(-1,{...o,w:o.c,trim:o.edge,pat:(x,y)=>o.pat(x-14,40-y)});for(const t in A.s)A.g[t]=A.s[t].ghost();return CAMP[n]=A}
 let FOEC=[];function muster(n){const A=armyOf(n),o=ARMIES[n];Object.assign(SPR,A.s);Object.assign(GH,A.g);FOEC=[mix(o.c,'#ffffff',.4),o.c,o.k,o.edge]}
@@ -211,7 +224,7 @@ function dress(kind,id){wear={...wear,[kind]:id};if(kind==='knight'){KN=liven(ho
 
 // ---- Ambience, a little of it every frame
 const F=()=>Math.random();
-function mote(o){if(!calm&&parts.length<260)parts.push({a:0,b:0,g:0,w:1,e:1,l:100,sw:0,ph:F()*6,...o})}
+function mote(o){if(!calm&&parts.length<420)parts.push({a:0,b:0,g:0,w:1,e:1,l:100,sw:0,ph:F()*6,...o})}
 const anyTile=()=>{for(let i=0;i<9;i++){const x=Math.floor(F()*lv.w),y=Math.floor(F()*lv.h);if(!solid(lv,s,x,y))return at(x+(F()-.5)*.7,y+(F()-.5)*.7)}return at(...s.k)};
 function ambient(now){if(calm)return;const id=wear.board==='dungeon'?['crypt','flood','ember','sky','royal','aurora','clock','jungle','void','desert'][land]:BOARDS[wear.board].fx,c=p=>F()<p,X=()=>F()*Ww,Y=()=>F()*Wh;
   // torches throw embers everywhere, and moths visit them in friendlier places
@@ -228,6 +241,7 @@ function ambient(now){if(calm)return;const id=wear.board==='dungeon'?['crypt','f
   if(id==='sand'){if(c(.5))mote({x:-2,y:Y(),a:1.1+F()*1.2,b:.12,l:260,sw:.3,e:0,w:F()>.8?2:1,c:pick(['#e9cf9a','#cfa86a'],F())});if(c(.03))glint('#fff0c4')}
   if(id==='reef'){if(c(.16)){const[a,b]=anyTile();mote({x:a,y:b,b:-.35-F()*.25,l:150,sw:.45,...(F()>.45?{ringy:1+Math.floor(F()*3)}:{w:2}),c:'#c8fbff'})}if(c(.05))mote({x:X(),y:Y(),a:.12,b:.05,l:200,sw:.3,e:0,c:'#ffd3a8'})}
   if(id==='cosmos'){if(c(.09))glint(pick(['#ffffff','#bfd0ff','#ffe7a8'],F()));if(c(.05))mote({x:X(),y:Y(),b:-.07,l:190,sw:.2,c:pick(['#8fa6ff','#ffb0f0','#ffffff'],F())});if(c(.007))comet()}
+  if(lv.storm&&mode==='game'){const d=galeAt(lv,s.turn+1),n=galeIn(lv,s)===1?1.7:.5;if(c(n>1?1:.5))mote({x:X(),y:Y()-20,a:(d[0]-d[1])*n*(1+F()),b:(d[0]+d[1])*n*(.5+F()*.4)+.15,l:70+F()*40,sw:.2,e:0,w:F()>.7?2:1,c:'#f4fbff'})}
   if(id==='snow'){if(c(.6))mote({x:X()+20,y:-2,a:-.18,b:.45+F()*.4,l:300,sw:.35,e:0,w:F()>.75?2:1,c:'#eaf9ff'});if(c(.06))glint('#ffffff')}
   if(id==='aurora'){if(c(.28))mote({x:X()+20,y:-2,a:-.12,b:.35+F()*.35,l:320,sw:.3,e:0,w:F()>.8?2:1,c:'#eaf6ff'});if(c(.05))glint('#ffffff')}
   if(id==='clock'){if(c(.05)){const[a,b]=anyTile();for(let i=0;i<4;i++)mote({x:a+(F()-.5)*8,y:b+6,a:(F()-.5)*.3,b:-.35-F()*.35,l:50+F()*40,sw:.3,e:0,w:3,c:pick(['#a8917c','#8a7464'],F())})}if(c(.12))mote({x:X(),y:Y(),b:-.12,l:160,sw:.2,c:'#ffcf7a'});if(c(.04))glint('#fff0c0')}
@@ -246,6 +260,8 @@ function ambient(now){if(calm)return;const id=wear.board==='dungeon'?['crypt','f
 function comet(){const x=F()*Ww*.7,y=F()*Wh*.3;for(let i=0;i<14;i++)mote({x:x-i*3.2,y:y-i*1.5,a:3.4,b:1.6,l:46-i*2,w:i<2?3:i<6?2:1,c:i<3?'#ffffff':'#a9c0ff'})}
 function glint(c){const[x,y]=anyTile();mote({x,y,l:22,star:1,c})}
 function gusts(){if(calm)return;for(let y=0;y<lv.h;y++)for(let x=0;x<lv.w;x++){const d=WIND[tile(lv,x,y)];if(d&&F()<.09){const[a,b]=at(x-d[0]*.4+(F()-.5)*.5*Math.abs(d[1]),y-d[1]*.4+(F()-.5)*.5*Math.abs(d[0]));mote({x:a,y:b-2-F()*8,a:(d[0]-d[1])*.8,b:(d[0]+d[1])*.4,l:34,c:'#e4f0ff'})}}}
+// The gust itself: snow streaming across the whole board
+function snowGust(d){if(calm)return;const a=(d[0]-d[1]),b=(d[0]+d[1])*.5;for(let i=0;i<170;i++){const v=4+F()*4,x=F()*Ww*1.3-Ww*.15,y=F()*Wh*1.3-Wh*.15;for(let k=0;k<(F()>.6?3:1);k++)mote({x:x-a*k*3-a*60,y:y-b*k*3-b*60,a:a*v,b:b*v,l:24+F()*22,e:0,w:F()>.6?2:1,c:k?'#cfe6f7':'#ffffff'})}cam.vx+=a*26;cam.vy+=b*26}
 function moths(L,now){const id=wear.board;if(calm||!(id==='wood'||id==='dungeon'&&land===0||id==='garden'))return;fires.slice(0,2).forEach((f,i)=>{if(lit[i]<.5)return;const[a,b]=at(...f),t=now/420+i*4,x=Math.round(a+Math.cos(t)*13+Math.sin(t*2.3)*4),y=Math.round(b-34+Math.sin(t*1.7)*7),up=Math.floor(now/70)%2;R(L,'#e9dcc0',enc(0,.6,60),x-2,y-up,2,1);R(L,'#e9dcc0',enc(0,.6,60),x+1,y-up,2,1);R(L,'#8a7a66',enc(0,.6,60),x,y,1,2)})}
 function drawPart(L,o){const x=Math.round(o.x),y=Math.round(o.y),m=o.e?glow(1):enc(0,.5,30);if(o.star){const k=o.l>15?22-o.l:o.l>7?6:o.l,n=Math.min(4,Math.ceil(k/2));R(L,o.c,m,x-n,y,n*2+1,1);R(L,o.c,m,x,y-n,1,n*2+1);return}
   if(o.ringy){const r=o.ringy;R(L,o.c,m,x-r+1,y-r,r*2-1,1);R(L,o.c,m,x-r+1,y+r,r*2-1,1);R(L,o.c,m,x-r,y-r+1,1,r*2-1);R(L,o.c,m,x+r,y-r+1,1,r*2-1);return}
@@ -255,6 +271,7 @@ function moveParts(){const add=[];parts=parts.filter(o=>o.l-->0&&!(o.drip&&o.y>=
 // What a knight skin sheds as it stands and leaps
 function aura(X,Y,now,jumping){const k=HORSES[wear.knight],c=p=>F()<p,sd=dir>0?1:-1;if(calm||!k.fx)return;const mane=()=>({x:X+sd*(6+F()*6),y:Y-14-F()*28});
   if(k.fx==='fire'&&c(jumping?.95:.5))mote({...mane(),a:sd*F()*.3,b:-.4-F()*.6,l:18+F()*20,c:pick(['#fff0b0','#ffd257','#ff8a2a','#ff5020'],F()),w:F()>.5?2:1});
+  if(k.fx==='flakes'&&c(jumping?.9:.14))mote({x:X-11+F()*22,y:Y-10-F()*32,a:(F()-.5)*.3,b:.25+F()*.2,l:50,sw:.4,e:0,w:F()>.5?2:1,c:'#ffffff'});
   if(k.fx==='corona'&&c(jumping?.95:.3)){const a=F()*6.28;mote({x:X+Math.cos(a)*13,y:Y-22+Math.sin(a)*20,a:Math.cos(a)*.35,b:Math.sin(a)*.35,l:26+F()*16,w:F()>.7?2:1,c:pick(['#ffffff','#ffe2a0','#ff9a4a'],F())})}
   if(k.fx==='flow'&&c(jumping?1:.3))mote({...mane(),a:sd*.22,b:-.1,l:60,sw:.5,w:F()>.6?2:1,c:pick(['#7dffc4','#4fe6ff','#8f8bff','#d08bff','#ff8fe0'],F())});
   if(k.fx==='bubble'&&c(jumping?.8:.12))mote({x:X-9+F()*18,y:Y-6-F()*24,b:-.3,l:44,sw:.4,ringy:1+Math.floor(F()*2),c:'#c8fbff'});

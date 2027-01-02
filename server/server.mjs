@@ -36,6 +36,9 @@ create trigger if not exists like_in after insert on likes begin update floors s
 create index if not exists log_who on log(who, act, at);
 create trigger if not exists like_out after delete on likes begin update floors set likes=likes-1 where id=old.floor; end;`);
 if (!db.prepare('pragma table_info(plays)').all().some(c => c.name === 'ip')) db.exec(`alter table plays add column ip text not null default ''`);
+// 2.8.2: names a moderator changed. The old one still logs its owner in, and nobody else can take it.
+db.exec('create table if not exists olds(lname text primary key, user text not null references users(id) on delete cascade, at integer not null)');
+if (!db.prepare('pragma table_info(users)').all().some(c => c.name === 'told')) db.exec(`alter table users add column told text not null default ''`);
 try { chmodSync(join(DATA, 'knight.db'), 0o600) } catch {}
 const Q = {}, q = s => Q[s] ??= db.prepare(s), one = (s, ...a) => q(s).get(...a), all = (s, ...a) => q(s).all(...a), run = (s, ...a) => q(s).run(...a);
 const {proves} = new Function(readFileSync(existsSync(join(here, 'engine.js')) ? join(here, 'engine.js') : join(here, '../src/engine.js'), 'utf8') + ';return{proves}')();
@@ -87,8 +90,9 @@ const goodMail = v => { const e = text(v, 200).trim().toLowerCase(); need(e.leng
 const goodPass = v => { need(typeof v === 'string' && v.length >= 8 && v.length <= 100, 'pass'); return v };
 // Everything put on the board: enemies, and every square that isn't plain floor, a gap, the start or the exit
 const thingsIn = d => d.foes.length + d.map.join('').replace(/[. SE]/g, '').length;
+const goodTitle = v => { const name = text(v, 60).replace(/[\s\p{C}]+/gu, ' ').trim(); need(name && [...name].length <= 24, 'title'); need(!rude(name), 'rude'); return name };
 function goodFloor(b) {
-  const name = text(b.name, 60).replace(/[\s\p{C}]+/gu, ' ').trim(); need(name && [...name].length <= 24, 'title'); need(!rude(name), 'rude');
+  const name = goodTitle(b.name);
   const {land, w, h, map, foes, moves} = b, int = (v, a, z) => Number.isInteger(v) && v >= a && v <= z; need(int(land, 0, 9) && int(w, 3, 12) && int(h, 3, 12), 'bad');
   need(Array.isArray(map) && map.length === h && map.every(r => typeof r === 'string' && r.length === w && /^[. #SEcKGHRQP>v<^TBbIMLuU]+$/.test(r)), 'bad');
   const m = map.join(''); need(m.split('S').length === 2 && m.split('E').length <= 2 && [1, 3].includes(m.split('P').length), 'bad');
@@ -113,23 +117,33 @@ const used = n => !!one(`select 1 from floors where search=? and state<>'down'`,
 const signed = c => { need(c.me, 'login', 401); return c.me }, boss = c => { need(c.me?.admin, 'no', 403); return c.me };
 const note = (u, act, what) => run('insert into log(at,who,act,what) values(?,?,?,?)', Date.now(), u, act, what);
 
+// Is this username someone's, now or before a moderator changed it? Returns that account.
+const byName = l => one('select * from users where lname=?', l) || one('select u.* from olds o join users u on u.id=o.user where o.lname=?', l);
+// What a moderator changed, kept until the player has seen it
+const tell = (id, f) => { const t = JSON.parse(one('select told from users where id=?', id).told || '{}'); f(t); run('update users set told=? where id=?', JSON.stringify(t), id) };
+function newTitle(f, v, by) { const name = goodTitle(v), l = name.toLowerCase(); need(!one(`select 1 from floors where search=? and state<>'down' and id<>?`, l, f.id), 'named'); if (name === f.name) return name;
+  db.exec('begin'); try { run('update floors set name=?, search=? where id=?', name, l, f.id); if (by.id !== f.user) tell(f.user, t => { t.floors = [...(t.floors || []).filter(q => q[0] !== f.id), [f.id, name]].slice(-5) }); note(by.name, 'title', `${f.name} -> ${name}`); db.exec('commit') } catch (e) { db.exec('rollback'); throw e } return name }
+function newName(u, v, by) { need(!u.admin, 'no', 403); const name = goodName(v), l = name.toLowerCase(), o = byName(l); need(!o || o.id === u.id, 'taken'); if (name === u.name) return name;
+  db.exec('begin'); try { run('delete from olds where lname=? and user=?', l, u.id); if (l !== u.lname) run('insert or replace into olds(lname,user,at) values(?,?,?)', u.lname, u.id, Date.now()); run('update users set name=?, lname=? where id=?', name, l, u.id); tell(u.id, t => { t.name = name }); note(by.name, 'player', `${u.name} -> ${name}`); db.exec('commit') } catch (e) { db.exec('rollback'); throw e } return name }
+
 const API = {
   'GET /health': () => ({ok: true}),
   'GET /floors': c => { limit('list:' + c.ip, 240, 6e4); const p = c.query, s = (p.get('q') || '').slice(0, 40).toLowerCase().trim(), page = Math.min(200, Math.max(0, p.get('page') | 0)), sort = p.get('sort'), like = '%' + s.replace(/[\\%_]/g, '\\$&') + '%';
-    const out = (n, floors) => ({floors, pages: Math.ceil(n / PAGE), more: (page + 1) * PAGE < n}), from = page * PAGE;
+    const me0 = c.me && {me: {name: c.me.name, ...(c.me.told ? {told: JSON.parse(c.me.told)} : {}), ...(c.me.admin ? {waiting: one(`select count(*) n from floors f where ${BAD}`).n} : {})}}, out = (n, floors) => ({floors, pages: Math.ceil(n / PAGE), more: (page + 1) * PAGE < n, ...me0}), from = page * PAGE;
     if (sort === 'mine') { const me = signed(c); return p.get('all') ? {floors: mineOf(me, 300), pages: 1, more: false} : out(one('select count(*) n from floors where user=?', me.id).n, mineOf(me, PAGE, from)) }
     if (sort === 'reported') { const me = boss(c); return out(one(`select count(*) n from floors f where ${BAD}`).n, badOf(me, PAGE, from)) }
     const [only, order] = SORT[Object.hasOwn(SORT, sort) ? sort : 'new'], where = ` where ${UP}${only} and (f.search like ? escape '\\' or u.lname like ? escape '\\')`;
     return out(one('select count(*) n from floors f join users u on u.id=f.user' + where, like, like).n, all(LIST + where + ` order by ${order}, f.id limit ? offset ?`, like, like, PAGE, from).map(f => row(f, c.me))) },
   'GET /names': c => { limit('name:' + c.ip, 120, 6e4); return {used: (c.query.get('n') || '').slice(0, 600).split('|').slice(0, 12).filter(n => n && used(n.trim()))} },
+  'POST /seen': c => { run(`update users set told='' where id=?`, signed(c).id); return {} },
   'GET /me': c => ({...face(signed(c)), mail: !!MAIL}),
   'POST /signup': async (c, b) => { limit('try:' + c.ip, 30, 36e5); const name = goodName(b.name), email = goodMail(b.email), pass = goodPass(b.password); need(b.agree === true, 'agree');
-    need(!one('select 1 from users where lname=?', name.toLowerCase()), 'taken'); need(!one('select 1 from users where email=?', email), 'used'); limit('new:' + c.ip, 15, DAY);
+    need(!byName(name.toLowerCase()), 'taken'); need(!one('select 1 from users where email=?', email), 'used'); limit('new:' + c.ip, 15, DAY);
     const u = {id: randomUUID(), name, email}, sealed = await seal(pass); try { run('insert into users(id,name,lname,email,pass,ok,at) values(?,?,?,?,?,?,?)', u.id, name, name.toLowerCase(), email, sealed, MAIL ? 0 : 1, Date.now()) } catch { throw new Oops('taken') }
     if (!MAIL) return open(one('select * from users where id=?', u.id));
     try { await sendCode(u, 'new') } catch (e) { run('delete from users where id=?', u.id); console.error('mail:', e.message); throw new Oops('mail', 503) } return {verify: true, email} },
   'POST /verify': (c, b) => { limit('code:' + c.ip, 30, 36e5); const u = one('select * from users where email=?', goodMail(b.email)); useCode(u, 'new', b.code); run('update users set ok=1 where id=?', u.id); return open(u) },
-  'POST /login': async (c, b) => { const id = text(b.who, 200).trim().toLowerCase(), pw = text(b.password, 200); limit('login:' + c.ip, 30, 9e5); limit('login:' + id, 12, 9e5); const u = one('select * from users where lname=? or email=?', id, id), ok = await fits(pw, u ? u.pass : DUMMY); need(u && ok, 'wrong', 401);
+  'POST /login': async (c, b) => { const id = text(b.who, 200).trim().toLowerCase(), pw = text(b.password, 200); limit('login:' + c.ip, 30, 9e5); limit('login:' + id, 12, 9e5); const u = one('select * from users where email=?', id) || byName(id), ok = await fits(pw, u ? u.pass : DUMMY); need(u && ok, 'wrong', 401);
     if (!u.ok && MAIL) { await sendCode(u, 'new').catch(e => { if (e instanceof Oops) throw e; throw new Oops('mail', 503) }); return {verify: true, email: u.email} } return open(u) },
   'POST /logout': c => { if (c.me) run('delete from sessions where hash=?', c.hash); return {} },
   'POST /forgot': async (c, b) => { need(MAIL, 'nomail'); limit('forgot:' + c.ip, 8, 36e5); const u = one('select * from users where email=?', goodMail(b.email)); if (u) sendCode(u, 'reset').catch(e => console.error('mail:', e.message)); return {} },
@@ -158,6 +172,7 @@ const API = {
     const r = run('insert or ignore into reports(floor,who,why,at) values(?,?,?,?)', f.id, c.me ? 'u:' + c.me.id : 'i:' + sha('r' + c.ip).slice(0, 32), b.why, Date.now()); if (r.changes) { run('update floors set reports=reports+1 where id=?', f.id); if (f.state === 'new' && f.reports + 1 >= HIDE_AT) run(`update floors set state='held' where id=?`, f.id) } return {} },
   'POST /mod': (c, b) => { const me = boss(c), f = one('select * from floors where id=?', text(b.id, 60)); need(f, 'gone', 404); const u = one('select * from users where id=?', f.user);
     if (b.act === 'ok') { run(`update floors set state='ok', reports=0 where id=?`, f.id); run('delete from reports where floor=?', f.id) } else if (b.act === 'down') run(`update floors set state='down' where id=?`, f.id);
+    else if (b.act === 'title') return {name: newTitle(f, b.name, me)}; else if (b.act === 'player') return {name: newName(u, b.name, me)};
     else if (b.act === 'ban') { need(!u.admin, 'no', 403); run(`update floors set state='down' where id=?`, f.id); run('update users set banned=1 where id=?', u.id); run('delete from sessions where user=?', u.id) } else throw new Oops('bad'); note(me.name, b.act, `${f.name} by ${u.name}`); return {} },
 };
 
@@ -171,10 +186,14 @@ const CMD = {
   unban: n => run('update users set banned=0 where lname=?', n).changes ? 'Done' : 'No such name',
   password: async n => { const u = one('select id from users where lname=?', n); if (!u) return 'No such name'; const p = randomBytes(6).toString('base64url'); run('update users set pass=? where id=?', await seal(p), u.id); run('delete from sessions where user=?', u.id); return `New password for ${n}: ${p}` },
   list: () => all('select name, admin, banned, (select count(*) from floors f where f.user=users.id) floors from users order by at desc limit 100').map(u => `${u.name}  ${u.floors} floors${u.admin ? '  admin' : ''}${u.banned ? '  banned' : ''}`).join('\n') || 'Nobody yet',
+  rename: (n, to) => { const u = byName(n); return u ? `${u.name} is now ${newName(u, to, {id: '', name: 'server'})}` : 'No such name' },
+  floor: (n, to) => { const f = one(`select * from floors where search=? and state<>'down'`, n); return f ? `${f.name} is now ${newTitle(f, to, {id: '', name: 'server'})}` : 'No such floor' },
+  reports: () => badOf({admin: 1, id: ''}, 100).map(f => `${f.name}  by ${f.by}  ${f.why.map(w => w.why + ' ' + w.n).join(', ')}${f.state === 'held' ? '  (hidden)' : ''}`).join('\n') || 'No reports',
+  renames: () => all(`select * from log where act in ('title','player') order by at desc limit 50`).map(l => `${new Date(l.at).toISOString().slice(0, 16).replace('T', ' ')}  ${l.act === 'title' ? 'floor' : 'player'}  ${l.what}  (${l.who})`).join('\n') || 'Nothing renamed yet',
   backup: () => 'Saved ' + backup(),
 };
-const [, , cmd, arg = ''] = process.argv;
-if (cmd) { console.log(CMD[cmd] ? await CMD[cmd](arg.toLowerCase()) : 'Commands: ' + Object.keys(CMD).join(', ')); process.exit(0) }
+const [, , cmd, arg = '', to = ''] = process.argv;
+if (cmd) { console.log(Object.hasOwn(CMD, cmd) ? await (async () => CMD[cmd](arg.toLowerCase(), to))().catch(e => { if (e instanceof Oops) return {taken: 'That username is taken', named: 'Another floor has that name', rude: 'That name has a rude word in it', name: 'A username is 3 to 16 letters, numbers or _', title: 'A floor name is 1 to 24 characters', no: 'Admins keep their name'}[e.message] || e.message; throw e }) : 'Commands: ' + Object.keys(CMD).join(', ')); process.exit(0) }
 
 const HEAD = {'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff'};
 const server = http.createServer(async (req, res) => {

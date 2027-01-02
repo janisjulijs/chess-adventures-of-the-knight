@@ -25,13 +25,19 @@ const times=(n,w)=>`${n} ${n===1?w:w+'s'}`;
 // Custom Floors: one tab at a time, 24 floors to a page. A search looks through everything.
 const SEC=[['dev','Featured'],['liked','Top'],['new','New'],['mine','Mine'],['reported','Reported']],POOL={};
 const take=(L,all)=>L.filter(f=>sound1(f)&&(all||seen(f))).map(f=>{const o=POOL[f.id]=Object.assign(POOL[f.id]||{},f);if(!who)o.liked=!!loved[f.id];return o});
-const tabs2=()=>{const T=SEC.filter(([k])=>k==='mine'?who:k==='reported'?who&&who.admin:true);if(!T.some(t=>t[0]===web.tab))web.tab='new';$('wtabs').style.setProperty('--n',T.length);$('wtabs').innerHTML=T.map(([k,n])=>`<button role="tab" data-s="${k}" aria-selected="${!web.q&&k===web.tab}">${n}</button>`).join('')};
+const tabs2=()=>{const T=SEC.filter(([k])=>k==='mine'?who:k==='reported'?who&&who.admin:true);if(!T.some(t=>t[0]===web.tab))web.tab='new';$('wtabs').style.setProperty('--n',T.length);$('wtabs').classList.toggle('five',T.length>4);$('wtabs').innerHTML=T.map(([k,n])=>`<button role="tab" data-s="${k}" aria-selected="${!web.q&&k===web.tab}">${n}${k==='reported'&&waiting?` <i>${waiting}</i>`:''}</button>`).join('')};
 function openWeb(again){if(!web||again!==true){web={tab:web?web.tab:'dev',first:!web,q:'',page:0,pages:1,L:[]};$('wq').value=''}whoText();if(!$('web').open)$('web').showModal();if(again!==true||!web.L.length)look2(web.page);else drawWeb()}
 async function look2(page){const me=++seek1;web.page=page;web.L=[];web.busy=true;web.bad='';drawWeb();$('wlist').scrollTop=0;
-  try{const all=web.tab==='mine'||web.tab==='reported',q=await ask(`/floors?sort=${web.q?'new':web.tab}&page=${page}&q=${encodeURIComponent(web.q)}`);if(me!==seek1)return;web.pages=q.pages??page+(q.more?2:1);if(page&&page>=web.pages){look2(Math.max(0,web.pages-1));return}
+  try{const all=web.tab==='mine'||web.tab==='reported',q=await ask(`/floors?sort=${web.q?'new':web.tab}&page=${page}&q=${encodeURIComponent(web.q)}`);if(me!==seek1)return;if(q.me)aboutMe(q.me);web.pages=q.pages??page+(q.more?2:1);if(page&&page>=web.pages){look2(Math.max(0,web.pages-1));return}
     if(web.first&&web.tab==='dev'&&!q.floors.length&&!web.q){web.first=false;web.tab='new';look2(0);return}web.first=false;web.L=take(q.floors,all&&!web.q)}
   catch(e){if(me!==seek1)return;web.bad=oops(e)}
   web.busy=false;drawWeb()}
+// What the server says about this account: reports waiting for a moderator, and names a moderator changed
+let waiting=0;
+function aboutMe(m){waiting=m.waiting||0;if(who&&m.name!==who.name){who.name=m.name;mem.set('who',who);whoText();posted=null}if(m.told)openTold(m.told)}
+function openTold(t){if($('told').open)return;const P=[];if(t.name)P.push('Your username broke the rules, so it was changed. You are now '+t.name+'.');for(const[id,n]of t.floors||[]){P.push('The name of one of your floors broke the rules. It is now called '+n+'.');for(const d of mine)if(d.web===id){d.name=n;d.webname=n+d.land}}if(t.floors){store();posted=null}
+  if(!P.length)return;$('ttl').textContent=P.length>1?'Your names were changed':t.name?'Your name was changed':'Floor name changed';$('tsay').innerHTML='';for(const m of P){const e=document.createElement('p');e.textContent=m;$('tsay').append(e)}$('told').showModal()}
+$('told').addEventListener('close',()=>{ask('/seen',{}).catch(()=>{})});
 const backBtn=$('wback');
 function card(f){const b=document.createElement('button');b.dataset.id=f.id;if(f.dev)b.className='devd';b.innerHTML=`${f.dev?'<em class="dev">Studio Pleiades<br>liked it</em>':''}<img alt=""><b></b><span class="by"></span>${f.likes==null?'':`<span class="lk${f.liked?' on':''}">${HEART}${f.likes}</span>`}`;b.querySelector('img').src=f.pic??=thumb(f,f.land);b.querySelector('b').textContent=f.name;const s=b.querySelector('.by');s.textContent=f.down?'Hidden':f.mine?f.plays==null?'Published':times(f.plays,'play'):f.by;if(f.down)s.classList.add('gold');return b}
 const NONE={dev:'Nothing here yet',liked:'No likes yet',mine:'Nothing published yet',reported:'All clear',new:'Be the first to publish one'};
@@ -49,9 +55,9 @@ $('wlist').onclick=e=>{const b=e.target.closest('[data-id]');if(b){AU.fx('tick')
 
 // One floor: play it, report it, or take it down
 let from='web';
-function seeFloor(f,at){shown=f;from=at||'web';f.pic??=thumb(f,f.land);$('vpic').src=f.pic;$('vname').textContent=f.name;$('vby').textContent='by '+f.by;const mod=!!who&&who.admin&&(!!f.why||!f.mine);
+function seeFloor(f,at){shown=f;from=at||'web';f.pic??=thumb(f,f.land);$('vpic').src=f.pic;$('vname').textContent=f.name;$('vby').textContent='by '+f.by;const boss=!!who&&who.admin,mod=boss&&(!!f.why||!f.mine);
   $('vwhy').hidden=!f.why;if(f.why)$('vwhy').textContent=f.why.map(w=>`${{name:'Rude name',drawing:'Rude drawing',player:'The player',other:'Something else'}[w.why]} ${w.n}`).join(' · ')||'No reports left';
-  $('vrep').hidden=$('vhide').hidden=f.mine||mod;$('vdel').hidden=$('vcopy').hidden=!f.mine;$('vdel').textContent='Delete';$('vask').hidden=true;$('vmain').hidden=false;$('vmod').hidden=!mod;$('vban').textContent='Ban player';nums();if(!$('view').open)$('view').showModal();$('vgo').focus()}
+  $('vrep').hidden=$('vhide').hidden=f.mine||mod;$('vdel').hidden=$('vcopy').hidden=!f.mine;$('vdel').textContent='Delete';$('vask').hidden=true;$('vmain').hidden=false;$('vmod').hidden=!boss;$('vok').hidden=!f.why;$('vdown').hidden=$('vban').hidden=!mod;$('vplayer').hidden=f.mine;$('vnew').hidden=true;$('vban').textContent='Ban player';nums();if(!$('view').open)$('view').showModal();$('vgo').focus()}
 function nums(){const f=shown;$('vdev').hidden=!f.dev;$('vnum').textContent=`Best ${times(f.turns,'turn')}`+(f.plays==null?'':` · ${times(f.plays,'play')} · ${times(f.wins,'win')}`+(f.likes?` · ${times(f.likes,'like')}`:''));$('vlike').hidden=f.mine||!(beat[f.id]||f.liked);heart($('vlike'),f)}
 $('vlike').onclick=()=>{const f=shown;like(f,()=>{if(shown===f)nums()})};
 $('vgo').onclick=()=>{const f=shown,at=from,def={map:f.map,foes:f.foes,par:0};let ok=false;try{ok=proves(def,f.moves)}catch{}if(!ok){say2('This floor is broken');return}$('view').close();$('web').close();$('mine').close();go(()=>{trial={web:f,from:at,d:{name:f.name,land:f.land},def};start(-1);tell2(false)})};
@@ -59,6 +65,14 @@ $('vcopy').onclick=()=>{const f=shown,d=asDraft(f);mine=[...mine,d];store();$('v
 const tell2=won=>{const f=trial.web;ask('/played',{id:f.id,won,device}).catch(()=>{})};
 $('vrep').onclick=()=>{$('vmain').hidden=true;$('vask').hidden=false};$('vno').onclick=()=>{$('vmain').hidden=false;$('vask').hidden=true};
 $('vask').onclick=async e=>{const w=e.target.closest('[data-w]');if(!w)return;const f=shown;const rep=why=>ask('/report',{id:f.id,why,device});try{await rep(w.dataset.w).catch(e=>{if(e.message==='bad')return rep('other');throw e});$('view').close();drop2(q=>q!==f);drawWeb();say2('Thanks. We will look at it')}catch(e){say2(oops(e))}};
+// A moderator gives a floor or its maker another name
+let naming='';
+const rename=k=>{naming=k;$('vmain').hidden=true;$('vnew').hidden=false;$('vnl').textContent=k==='title'?'Floor name':'Username';$('vni').maxLength=k==='title'?24:16;$('vni').value=k==='title'?shown.name:shown.by;$('vne').textContent='';$('vni').focus();$('vni').select()};
+$('vtitle').onclick=()=>rename('title');$('vplayer').onclick=()=>rename('player');$('vnb').onclick=()=>{$('vnew').hidden=true;$('vmain').hidden=false};$('vni').oninput=()=>$('vne').textContent='';
+$('vnew').onsubmit=async e=>{e.preventDefault();if($('vns').disabled)return;const f=shown,k=naming,was=f.by;$('vns').disabled=true;
+  try{const{name}=await ask('/mod',{id:f.id,act:k,name:$('vni').value});if(k==='title'){f.name=name;if(f.mine){for(const d of mine)if(d.web===f.id){d.name=name;d.webname=name+d.land}store();posted=null}}else for(const q of Object.values(POOL))if(q.by===was)q.by=name;
+    AU.fx('item');if(shown===f&&$('view').open)seeFloor(f,from);if($('web').open)drawWeb();if($('mine').open)drawMine();say2('Saved')}
+  catch(e){$('vne').textContent=k==='player'&&e.message==='no'?"Admins keep their name":oops(e)}finally{$('vns').disabled=false}};
 async function pull2(act,body,done){const f=shown;try{await ask(act,body);$('view').close();drop2(q=>q!==f);drawWeb();say2(done)}catch(e){say2(oops(e))}}
 // Deleting a published floor takes it off the server and off this phone
 $('vdel').onclick=()=>{if($('vdel').textContent!=='Sure?'){$('vdel').textContent='Sure?';return}wipe(shown)};

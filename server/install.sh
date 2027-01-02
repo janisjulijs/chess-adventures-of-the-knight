@@ -56,7 +56,7 @@ WantedBy=multi-user.target
 EOF
   cat > /usr/local/bin/knight <<EOF
 #!/bin/sh
-# knight list | admin NAME | ban NAME | unban NAME | password NAME | backup
+# knight list | reports | rename OLD NEW | floor "OLD NAME" "NEW NAME" | renames | admin NAME | ban NAME | unban NAME | password NAME | backup
 set -a; . $CONF; set +a
 exec runuser -u knight -- $DIR/node/bin/node --no-warnings $DIR/server.mjs "\${@:-help}"
 EOF
